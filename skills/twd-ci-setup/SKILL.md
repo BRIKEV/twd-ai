@@ -1,5 +1,5 @@
 ---
-name: ci-setup
+name: twd-ci-setup
 description: Sets up CI for TWD tests — generates GitHub Actions workflow, installs twd-cli if missing, optionally configures code coverage, contract validation and PR video recording
 disable-model-invocation: true
 allowed-tools: [Read, Write, Edit, Glob, Grep, Bash(npm install *)]
@@ -186,7 +186,7 @@ Skip this step silently.
 
 ### twd-cli (only if missing):
 
-`/twd:setup` normally installs it. If `twd-cli` is not in `devDependencies`:
+`twd-setup` normally installs it. If `twd-cli` is not in `devDependencies`:
 
 ```
 npm install --save-dev twd-cli
@@ -206,7 +206,7 @@ Run each install command only after the user confirms.
 
 ## Step 4: Update `twd.config.json`
 
-`/twd:setup` creates this file with `url` and `coverage`. Read it, show it to the user, and merge only what CI needs — preserve `url` and every other key already there.
+`twd-setup` creates this file with `url` and `coverage`. Read it, show it to the user, and merge only what CI needs — preserve `url` and every other key already there.
 
 - **Coverage requested:** set `"coverage": true`.
 - **Coverage not requested:** leave `coverage` as it is.
@@ -269,7 +269,7 @@ istanbul({
 
 ### `test:ci` (only if missing):
 
-`/twd:setup` normally adds it. If absent:
+`twd-setup` normally adds it. If absent:
 
 ```json
 {
@@ -290,7 +290,7 @@ CI starts the dev server in production mode, and local work stays on `npm run de
 With coverage, make it `CI=true NODE_ENV=production vite`. If `dev` passes flags (`vite --port 3000`), copy them into `dev:ci`.
 
 In this mode `import.meta.env.DEV` is `false` on `vite serve` too:
-- **TWD loaded by an `initTWD(` block behind `import.meta.env.DEV`** (Step 1 item 11): that block never runs and no tests load. Keep `dev:ci` as `CI=true vite` with coverage, leave it out without coverage, and suggest `/twd:setup` to move to the `twd()` plugin. A `createBrowserClient(` block for twd-relay behind the same guard is fine, because CI does not use the relay.
+- **TWD loaded by an `initTWD(` block behind `import.meta.env.DEV`** (Step 1 item 11): that block never runs and no tests load. Keep `dev:ci` as `CI=true vite` with coverage, leave it out without coverage, and suggest `twd-setup` to move to the `twd()` plugin. A `createBrowserClient(` block for twd-relay behind the same guard is fine, because CI does not use the relay.
 - **App code that branches on `import.meta.env.DEV`** takes its production branch. That is the point of the mode, but a test that relied on a dev-only branch now fails. Run `npm run dev:ci` and `npm run test:ci` once locally before writing the workflow.
 
 ### If coverage was requested, also add:
@@ -480,7 +480,7 @@ never fails a step — it just makes every clip a recording of an error screen.
 
 ## Step 8: Update `.gitignore`
 
-Every `twd-cli run` writes its report folder, `.twd/report/`, locally and in CI. `/twd:setup` normally ignores it already. Append `.twd/` to `.gitignore` unless `.twd` or `.twd/` is already listed:
+Every `twd-cli run` writes its report folder, `.twd/report/`, locally and in CI. `twd-setup` normally ignores it already. Append `.twd/` to `.gitignore` unless `.twd` or `.twd/` is already listed:
 
 ```
 .twd/
@@ -497,7 +497,7 @@ When done, summarize:
 - Whether coverage was set up
 - Whether contract validation was set up (and which specs)
 - Whether a PR recording workflow was created
-- The "Lint TWD tests" step and its command, or why it was left out. Without any twd-lint wiring, suggest `/twd:setup` to add it
+- The "Lint TWD tests" step and its command, or why it was left out. Without any twd-lint wiring, suggest `twd-setup` to add it
 - Which environment variables were wired into the workflows, and whether they are placeholders or secrets
 - Next steps:
   - "Push to GitHub to trigger the workflow"

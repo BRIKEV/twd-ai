@@ -1,6 +1,6 @@
 # PR Recording Workflow
 
-Read by `/twd:ci-setup` Step 7.5 only when recording is enabled. The `record` composite action installs a known-good ffmpeg, records the tests a branch added, and uploads one clip per test.
+Read by `twd-ci-setup` Step 7.5 only when recording is enabled. The `record` composite action installs a known-good ffmpeg, records the tests a branch added, and uploads one clip per test.
 
 ## Workflow template
 

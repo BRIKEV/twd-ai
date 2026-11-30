@@ -1,6 +1,6 @@
 # Custom GitHub Actions Workflow
 
-Read by `/twd:ci-setup` Step 7 only when the user picks **Custom setup** (Option B) instead of the `BRIKEV/twd-cli` action. The action does the Puppeteer cache, the Chrome install, the job summary and the report upload for you; here each is a step of its own.
+Read by `twd-ci-setup` Step 7 only when the user picks **Custom setup** (Option B) instead of the `BRIKEV/twd-cli` action. The action does the Puppeteer cache, the Chrome install, the job summary and the report upload for you; here each is a step of its own.
 
 Pick the template, then apply the same customizations as Option A: port and base path in `wait-on`, `dev:ci` when Step 6 added it, and the service steps and `env:` block from Step 2.7.
 

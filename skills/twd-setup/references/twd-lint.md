@@ -1,6 +1,6 @@
 # Wiring twd-lint
 
-Read from `/twd:setup` Step 4, sub-step 8. Step 1 item 13 has already picked the path.
+Read from `twd-setup` Step 4, sub-step 8. Step 1 item 13 has already picked the path.
 
 Install `twd-lint` with the same pinning as `twd-js` — `--save-exact` if `twd-js` is pinned to an exact version, a caret otherwise.
 

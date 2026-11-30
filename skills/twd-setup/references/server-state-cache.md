@@ -1,6 +1,6 @@
 # Server-State Cache Reset
 
-Read by `/twd:setup` only when Step 1 detected a server-state cache library.
+Read by `twd-setup` only when Step 1 detected a server-state cache library.
 
 ## The reset line per library
 

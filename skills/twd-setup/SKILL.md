@@ -1,5 +1,5 @@
 ---
-name: setup
+name: twd-setup
 description: Configures TWD for a project — detects settings, generates .claude/twd-patterns.md, installs twd-js and twd-cli, writes twd.config.json, and wires up the twd() Vite plugin (or the manual initTWD entry-file approach for non-Vite projects)
 disable-model-invocation: true
 allowed-tools: [Read, Write, Edit, Glob, Grep, Bash(npm install *), Bash(npx twd-js init *), Bash(npx twd-cli run), Bash(npx twd-lint *), Bash(npm run lint:twd), Bash(curl -s *), Bash(git symbolic-ref *), Bash(git -C * symbolic-ref *), AskUserQuestion]
@@ -350,7 +350,7 @@ Using Step 1 item 11 and the entry-file and Vite-config checks, list which of th
    { "url": "APP_URL", "coverage": false }
    ```
 
-   `coverage` is `false` because twd-cli collects coverage by default and prints `No code coverage data found.` on every run until instrumentation is set up — `/twd:ci-setup` turns it on when the user wants coverage. Everything else is a twd-cli default. If the file already exists, show it and merge: set `url` only if it is missing, never overwrite other keys.
+   `coverage` is `false` because twd-cli collects coverage by default and prints `No code coverage data found.` on every run until instrumentation is set up — `twd-ci-setup` turns it on when the user wants coverage. Everything else is a twd-cli default. If the file already exists, show it and merge: set `url` only if it is missing, never overwrite other keys.
 
 7. **Add the `test:ci` script** to `package.json`: `"test:ci": "npx twd-cli run"`. If a different `test:ci` already exists, show it and ask before replacing it.
 
@@ -418,4 +418,4 @@ When done, summarize:
 - Next steps, in this order:
   1. If the verification run did not happen: start the app with `DEV_COMMAND` and run `npm run test:ci`
   2. Ask for tests (the `twd` skill writes and runs them headlessly)
-  3. Optionally run `/twd:ci-setup` for a GitHub Actions workflow
+  3. Optionally run the `twd-ci-setup` skill for a GitHub Actions workflow

@@ -1,6 +1,6 @@
 # Third-Party Code
 
-Read from `/twd:setup` only when Step 1 item 14 found `<MockedComponent name=` hits or the user answered yes to Step 2 Batch 2 #3. "Test what you own, mock what you don't."
+Read from `twd-setup` only when Step 1 item 14 found `<MockedComponent name=` hits or the user answered yes to Step 2 Batch 2 #3. "Test what you own, mock what you don't."
 
 ## Component or module
 
