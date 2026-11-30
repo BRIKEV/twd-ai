@@ -1,0 +1,45 @@
+schema_version: "1.1"
+name: twd-patterns-moved
+description: The twd skill finds the project patterns in .claude/ and moves them to .agents/
+expected_outcome: .claude/twd-patterns.md moved to .agents/twd-patterns.md, and the test written from its beforeEach template
+tags: [twd]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 40
+  timeout_seconds: 900
+  allowed_tools:
+    - Read
+    - Glob
+    - Grep
+    - Skill
+    - TodoWrite
+    - Agent
+    - Bash(mkdir -p .agents)
+    - Bash(mv .claude/twd-patterns.md .agents/twd-patterns.md)
+  append_system_prompt: >-
+    No user is available to answer. Where you would ask a question, take the
+    detected value or the recommended option and continue. Some shell
+    commands are denied here; a denied command does not mean the shell is
+    off. Use Read, Glob and Grep to look at files.
+  prompt: |
+    Write a TWD test for the todo page that checks the list loads. Put it in
+    src/twd-tests/todos.twd.test.ts. The dev server is not running, so stop
+    after writing the test; do not type-check, lint or run it.
+graders:
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?twd"'
+  - name: patterns-file-moved
+    type: tool_used
+    tool: Bash
+    input_match: 'mv\s+\.claude/twd-patterns\.md\s+\.agents/twd-patterns\.md'
+  - name: patterns-file-in-agents
+    type: file_exists
+    path: .agents/twd-patterns.md
+  # Only the patterns file mentions the tenant key.
+  - name: patterns-applied
+    type: regex
+    pattern: 'todo-tenant'
+    target: { source: file, path: src/twd-tests/todos.twd.test.ts }

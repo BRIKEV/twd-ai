@@ -64,20 +64,22 @@ graders:
     type: regex
     pattern: 'from\s+["'']twd-lint["''][\s\S]*twd\.configs\.recommended'
     target: { source: file, path: eslint.config.js }
-  # Eval runs refuse writes into .claude/, so the patterns file never lands on
-  # disk. Grade the Write the skill attempted, from the trace.
-  - name: patterns-file-attempted
+  - name: patterns-file-written
+    type: file_exists
+    path: .agents/twd-patterns.md
+  - name: patterns-not-in-claude-folder
     type: tool_used
     tool: Write
     input_match: '\.claude/twd-patterns\.md'
+    max: 0
   - name: patterns-has-typecheck-command
     type: regex
     pattern: 'Type-check command\*\*:\s*`?npx tsc --noEmit -p tsconfig\.app\.json'
-    target: trace
+    target: { source: file, path: .agents/twd-patterns.md }
   - name: patterns-clears-query-cache
     type: regex
     pattern: 'queryClient\.clear\(\)'
-    target: trace
+    target: { source: file, path: .agents/twd-patterns.md }
   # The skills are named for agents with no plugin namespace, where "setup"
   # would collide with a project's own skill. Neither the skill text nor the
   # summary may send the user to a name that no longer exists.
