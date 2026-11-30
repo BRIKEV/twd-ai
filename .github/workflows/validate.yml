@@ -45,8 +45,7 @@ jobs:
       # Outside Claude Code there is no plugin namespace: a skill is installed
       # under its bare name, and one called `setup` replaces a project's own.
       # Every skill is `twd` or starts with `twd-`, is named after its folder
-      # as the Agent Skills spec requires, and no skill or eval points at an old
-      # name. The README is left out: its upgrade note names them on purpose.
+      # as the Agent Skills spec requires, and nothing points at an old name.
       - name: Check skill names
         run: |
           status=0
@@ -62,7 +61,7 @@ jobs:
               *) echo "::error file=$skill::skill '$dir' must be 'twd' or start with 'twd-'"; status=1 ;;
             esac
           done
-          if git grep -nE 'twd:(ci-)?setup\b' -- skills evals; then
+          if git grep -nE 'twd:(ci-)?setup\b' -- skills evals README.md; then
             echo "::error::found references to the old skill names above"
             status=1
           fi

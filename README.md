@@ -15,8 +15,6 @@ claude plugin install twd@twd-ai
 
 In Claude Code the skills are namespaced by the plugin: `/twd:twd-setup`, `/twd:twd-ci-setup` and `/twd:twd`. Agents without a plugin namespace use the bare names: `twd-setup`, `twd-ci-setup` and `twd`.
 
-**Upgrading from 1.x:** `/twd:setup` is now `/twd:twd-setup` and `/twd:ci-setup` is now `/twd:twd-ci-setup`. Nothing else changed.
-
 ## What's Included
 
 ### `/twd:twd-setup` Command
