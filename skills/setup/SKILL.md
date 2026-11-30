@@ -1,13 +1,13 @@
 ---
 name: setup
-description: Configures TWD for a project — detects settings, generates .claude/twd-patterns.md, installs twd-js and twd-cli, writes twd.config.json, and wires up the twd() Vite plugin (or the manual initTWD entry-file approach for non-Vite projects)
+description: Configures TWD for a project — detects settings, generates .agents/twd-patterns.md, installs twd-js and twd-cli, writes twd.config.json, and wires up the twd() Vite plugin (or the manual initTWD entry-file approach for non-Vite projects)
 disable-model-invocation: true
-allowed-tools: [Read, Write, Edit, Glob, Grep, Bash(npm install *), Bash(npx twd-js init *), Bash(npx twd-cli run), Bash(npx twd-lint *), Bash(npm run lint:twd), Bash(curl -s *), Bash(git symbolic-ref *), Bash(git -C * symbolic-ref *), AskUserQuestion]
+allowed-tools: [Read, Write, Edit, Glob, Grep, Bash(npm install *), Bash(npx twd-js init *), Bash(npx twd-cli run), Bash(npx twd-lint *), Bash(npm run lint:twd), Bash(curl -s *), Bash(git symbolic-ref *), Bash(git -C * symbolic-ref *), Bash(git mv *), Bash(git check-ignore *), AskUserQuestion]
 ---
 
 # TWD Project Setup
 
-You are configuring TWD (Test While Developing) for this project. Your job is to detect project settings, ask questions for what can't be auto-detected, and generate a `.claude/twd-patterns.md` configuration file.
+You are configuring TWD (Test While Developing) for this project. Your job is to detect project settings, ask questions for what can't be auto-detected, and generate a `.agents/twd-patterns.md` configuration file.
 
 **Default path: the `twd()` Vite plugin.** The vast majority of TWD users are on Vite, so the skill optimises for that case. Only fall back to the manual `initTWD(...)` entry-file approach when the project is provably non-Vite (no `vite` dep AND no `vite.config.*` AND no `astro.config.*` — see Step 1). When in doubt, prefer the Vite path and confirm with the user before deviating.
 
@@ -65,7 +65,10 @@ Read these files to pre-fill answers (read all in parallel):
 
    These libraries cache fetched data at the module level. Because `twd.visit(...)` is an SPA navigation (no page reload), the cache survives across tests and the **second** test against a fetching page will short-circuit on cached data instead of calling `fetch` — meaning TWD mocks never match and tests fail with misleading "rule not executed" errors. Step 2 Batch 2 asks the user how to reset whichever cache is in use.
 
-8. **Check if `.claude/twd-patterns.md` already exists** — offer to update vs overwrite. When updating, replace an old `### Relay Commands` section with Runner Commands and add any missing Project Configuration lines (App URL, Dev command, Default branch, Type-check command, Closing run).
+8. **Patterns file.** `.agents/twd-patterns.md` is the file this skill writes. `.claude/twd-patterns.md` is the legacy path, still read when it is the only copy.
+   - `.agents/twd-patterns.md` exists — offer to update vs overwrite, whether or not the legacy file is also present. Leave the legacy file unless the user asks to remove it. When updating, replace an old `### Relay Commands` section with Runner Commands and add any missing Project Configuration lines (App URL, Dev command, Default branch, Type-check command, Closing run).
+   - Only `.claude/twd-patterns.md` exists — offer to move it. Create `.agents/` if it does not exist, then `git mv .claude/twd-patterns.md .agents/twd-patterns.md`, then update the moved file the same way. If the user declines, update `.claude/twd-patterns.md` in place and do not write a second copy.
+   - Neither exists — Step 3 creates `.agents/twd-patterns.md`.
 
 9. **Dev command** — scan `package.json` scripts for a companion service the app needs before it renders: a `serve`, `serve:dev`, `mock*` or `api*` script, or anything invoking `json-server`. If one exists and a script starts both (typically `serve:dev`), the dev command is `npm run serve:dev`; otherwise `npm run dev`.
 
@@ -134,9 +137,11 @@ After confirming batch 1, use `AskUserQuestion` for each of these that requires 
 
    Record the chosen import path so it can be used in the generated `twd-patterns.md` (next step).
 
-## Step 3: Generate `.claude/twd-patterns.md`
+## Step 3: Generate `.agents/twd-patterns.md`
 
-Create the `.claude/` directory if it doesn't exist, then write `.claude/twd-patterns.md` with the following sections. **Only include sections that are relevant** — omit sections that don't apply.
+Create the `.agents/` directory if it doesn't exist, then write `.agents/twd-patterns.md` with the following sections. **Only include sections that are relevant** — omit sections that don't apply. If Step 1 kept the legacy file because the user declined the move, update `.claude/twd-patterns.md` instead of creating a second file.
+
+Before writing `.agents/twd-patterns.md`, run `git check-ignore -q -- .agents/twd-patterns.md`. Exit 0 means that path is gitignored: warn the user the patterns file will not be committed, so another clone will not see it. Do not change `.gitignore` unless they ask. Exit 1 means it is not ignored. Any other exit (for example, not a git repository) — skip the warning.
 
 ````markdown
 # TWD Project Patterns
@@ -406,7 +411,7 @@ Only run steps the user approves. Show what each step does before executing.
 ## Output
 
 When done, summarize:
-- Where the config file was written
+- Where the config file was written, and a warning if `.agents/twd-patterns.md` is gitignored
 - What values were detected vs asked
 - **Which integration path was used** — Vite plugin (`twd()` in `vite.config.*`, no TWD code in the entry file) or manual (`initTWD(...)` block in the entry file). For Vite projects with a non-root `base`, mention that the plugin auto-prefixes the script src and `serviceWorkerUrl`.
 - **Server-state cache handling** (if applicable) — which library, the import path used in `QUERY_CACHE_RESET`, and whether the singleton was scaffolded or already existed
