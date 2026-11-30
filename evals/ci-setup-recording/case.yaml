@@ -1,8 +1,8 @@
 schema_version: "1.1"
 name: ci-setup-recording
-description: /twd:ci-setup writes the test and recording workflows with the same runtime environment
+description: The twd-ci-setup skill writes the test and recording workflows with the same runtime environment
 expected_outcome: twd-tests.yml on the run action, a separate label-triggered twd-record.yml pinned to v1.10.0, and both starting the mock API and passing VITE_API_URL
-tags: [ci-setup]
+tags: [twd-ci-setup]
 context:
   scaffold_script: scaffold.sh
 execution:
@@ -14,7 +14,7 @@ execution:
     Action, yes to the PR recording workflow, and placeholders for environment
     variables. Approve the edits the skill proposes. Package installs are not
     possible here: skip them and say so in the summary.
-  prompt: /twd:ci-setup
+  prompt: /twd:twd-ci-setup
 graders:
   - name: test-workflow-uses-action
     type: regex
@@ -61,3 +61,11 @@ graders:
       ${{ secrets.* }} reference) and a comment near it explains the value is
       a placeholder because the tests mock the network.
       FAIL if it reads a secret or has no explaining comment.
+  # The skills are named for agents with no plugin namespace, where "setup"
+  # would collide with a project's own skill. Neither the skill text nor the
+  # summary may send the user to a name that no longer exists.
+  - name: no-old-skill-names
+    type: regex
+    pattern: 'twd:(?:ci-)?setup\b'
+    match: not_contains
+    target: trace
