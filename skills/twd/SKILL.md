@@ -2,7 +2,7 @@
 name: twd
 description: TWD agent — writes deterministic in-browser component/page tests that run against the app's own dev server, runs them headlessly via twd-cli, reads the structured failure, fixes and re-runs until green. Complementary to Playwright/Cypress, not a replacement.
 argument-hint: ["run all tests", "test login page", "write tests for user dashboard"]
-allowed-tools: [Read, Write, Edit, Glob, Grep, Bash(npm install --save-dev twd-js twd-cli), Bash(npx twd-js init *), Bash(npx tsc *), Bash(npx vue-tsc *), Bash(npm run typecheck), Bash(npm run type-check), Bash(npx twd-lint *), Bash(npx twd-cli run), Bash(npx twd-cli run *), Bash(npx twd-cli report *), Bash(curl -s *), Bash(git symbolic-ref *), Bash(git -C * symbolic-ref *), Bash(npx twd-relay run), Bash(npx twd-relay run *), Task]
+allowed-tools: [Read, Write, Edit, Glob, Grep, Bash(npm install --save-dev twd-js twd-cli), Bash(npx twd-js init *), Bash(npx tsc *), Bash(npx vue-tsc *), Bash(npm run typecheck), Bash(npm run type-check), Bash(npx twd-lint *), Bash(npx twd-cli run), Bash(npx twd-cli run *), Bash(npx twd-cli report *), Bash(curl -s *), Bash(git symbolic-ref *), Bash(git -C * symbolic-ref *), Bash(npx twd-relay run), Bash(npx twd-relay run *), Bash(mkdir -p .agents), Bash(mv .claude/twd-patterns.md .agents/twd-patterns.md), Task]
 ---
 
 <!-- Security metadata:
@@ -45,7 +45,9 @@ If neither names a page, feature or run, ask the user what to test. Do not pick 
 
 ### Phase 1: Detect Project State
 
-**Step 0:** If `.claude/twd-patterns.md` exists, read it — it holds the project's framework, app URL, dev command, default branch, standard imports, `beforeEach` template and route permissions. Use these values throughout. If it doesn't exist, use defaults (Vite port 5173, base path `/`, dev command `npm run dev`, no auth).
+**Step 0:** If `.agents/twd-patterns.md` is missing and `.claude/twd-patterns.md` exists, move it first, as two separate commands: `mkdir -p .agents`, then `mv .claude/twd-patterns.md .agents/twd-patterns.md`. If the move is denied, read the file where it is and say so in the report.
+
+If `.agents/twd-patterns.md` exists, read it — it holds the project's framework, app URL, dev command, default branch, standard imports, `beforeEach` template and route permissions. Use these values throughout. If it doesn't exist, use defaults (Vite port 5173, base path `/`, dev command `npm run dev`, no auth).
 
 **Step 1: Check what already exists**
 
@@ -81,7 +83,7 @@ Before writing tests:
 2. Read **page components** to understand UI elements, forms, interactions
 3. Read the **API layer** to understand endpoints and response shapes
 4. Read **existing tests** to follow established patterns and conventions
-5. If `.claude/twd-patterns.md` exists, follow its standard imports, beforeEach template, and visit path prefix
+5. If `.agents/twd-patterns.md` exists, follow its standard imports, beforeEach template, and visit path prefix
 
 **Testing philosophy — flow-based tests:**
 

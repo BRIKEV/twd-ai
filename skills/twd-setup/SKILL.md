@@ -1,13 +1,13 @@
 ---
 name: twd-setup
-description: Configures TWD for a project — detects settings, generates .claude/twd-patterns.md, installs twd-js and twd-cli, writes twd.config.json, and wires up the twd() Vite plugin (or the manual initTWD entry-file approach for non-Vite projects)
+description: Configures TWD for a project — detects settings, generates .agents/twd-patterns.md, installs twd-js and twd-cli, writes twd.config.json, and wires up the twd() Vite plugin (or the manual initTWD entry-file approach for non-Vite projects)
 disable-model-invocation: true
-allowed-tools: [Read, Write, Edit, Glob, Grep, Bash(npm install *), Bash(npx twd-js init *), Bash(npx twd-cli run), Bash(npx twd-lint *), Bash(npm run lint:twd), Bash(curl -s *), Bash(git symbolic-ref *), Bash(git -C * symbolic-ref *), AskUserQuestion]
+allowed-tools: [Read, Write, Edit, Glob, Grep, Bash(npm install *), Bash(npx twd-js init *), Bash(npx twd-cli run), Bash(npx twd-lint *), Bash(npm run lint:twd), Bash(curl -s *), Bash(git symbolic-ref *), Bash(git -C * symbolic-ref *), Bash(mkdir -p .agents), Bash(mv .claude/twd-patterns.md .agents/twd-patterns.md), AskUserQuestion]
 ---
 
 # TWD Project Setup
 
-You are configuring TWD (Test While Developing) for this project. Your job is to detect project settings, ask questions for what can't be auto-detected, and generate a `.claude/twd-patterns.md` configuration file.
+You are configuring TWD (Test While Developing) for this project. Your job is to detect project settings, ask questions for what can't be auto-detected, and generate a `.agents/twd-patterns.md` configuration file.
 
 **Default path: the `twd()` Vite plugin.** The vast majority of TWD users are on Vite, so the skill optimises for that case. Only fall back to the manual `initTWD(...)` entry-file approach when the project is provably non-Vite (no `vite` dep AND no `vite.config.*` AND no `astro.config.*` — see Step 1). When in doubt, prefer the Vite path and confirm with the user before deviating.
 
@@ -65,7 +65,7 @@ Read these files to pre-fill answers (read all in parallel):
 
    These libraries cache fetched data at the module level. Because `twd.visit(...)` is an SPA navigation (no page reload), the cache survives across tests and the **second** test against a fetching page will short-circuit on cached data instead of calling `fetch` — meaning TWD mocks never match and tests fail with misleading "rule not executed" errors. Step 2 Batch 2 asks the user how to reset whichever cache is in use.
 
-8. **Check if `.claude/twd-patterns.md` already exists** — offer to update vs overwrite. When updating, replace an old `### Relay Commands` section with Runner Commands and add any missing Project Configuration lines (App URL, Dev command, Default branch, Type-check command, Closing run).
+8. **Check if `.agents/twd-patterns.md` already exists** — if it is missing and `.claude/twd-patterns.md` exists, move it first, as two separate commands: `mkdir -p .agents`, then `mv .claude/twd-patterns.md .agents/twd-patterns.md`. When the file exists, offer to update vs overwrite. When updating, replace an old `### Relay Commands` section with Runner Commands and add any missing Project Configuration lines (App URL, Dev command, Default branch, Type-check command, Closing run).
 
 9. **Dev command** — scan `package.json` scripts for a companion service the app needs before it renders: a `serve`, `serve:dev`, `mock*` or `api*` script, or anything invoking `json-server`. If one exists and a script starts both (typically `serve:dev`), the dev command is `npm run serve:dev`; otherwise `npm run dev`.
 
@@ -134,9 +134,9 @@ After confirming batch 1, use `AskUserQuestion` for each of these that requires 
 
    Record the chosen import path so it can be used in the generated `twd-patterns.md` (next step).
 
-## Step 3: Generate `.claude/twd-patterns.md`
+## Step 3: Generate `.agents/twd-patterns.md`
 
-Create the `.claude/` directory if it doesn't exist, then write `.claude/twd-patterns.md` with the following sections. **Only include sections that are relevant** — omit sections that don't apply.
+Write `.agents/twd-patterns.md` with the following sections. **Only include sections that are relevant** — omit sections that don't apply.
 
 ````markdown
 # TWD Project Patterns

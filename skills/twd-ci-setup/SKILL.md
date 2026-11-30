@@ -2,7 +2,7 @@
 name: twd-ci-setup
 description: Sets up CI for TWD tests — generates GitHub Actions workflow, installs twd-cli if missing, optionally configures code coverage, contract validation and PR video recording
 disable-model-invocation: true
-allowed-tools: [Read, Write, Edit, Glob, Grep, Bash(npm install *)]
+allowed-tools: [Read, Write, Edit, Glob, Grep, Bash(npm install *), Bash(mkdir -p .agents), Bash(mv .claude/twd-patterns.md .agents/twd-patterns.md)]
 ---
 
 # TWD CI Setup
@@ -27,7 +27,7 @@ Read these files in parallel to understand the current setup:
    - Whether Vite is in use (required for coverage)
    - Existing plugins (istanbul, twd)
    - `server.port` and `base` path
-3. **`.claude/twd-patterns.md`** — detect:
+3. **`.agents/twd-patterns.md`** — if it is missing and `.claude/twd-patterns.md` exists, move it first, as two separate commands: `mkdir -p .agents`, then `mv .claude/twd-patterns.md .agents/twd-patterns.md`. Detect:
    - Framework, port, base path from existing config
 4. **`twd.config.json`** — check if it already exists
 5. **Glob `.github/workflows/*.yml` AND `.github/workflows/*.yaml`** — check for existing workflows (GitHub Actions supports both extensions)

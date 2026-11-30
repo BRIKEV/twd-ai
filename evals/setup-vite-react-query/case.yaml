@@ -71,6 +71,7 @@ graders:
     type: tool_used
     tool: Write
     input_match: '\.claude/twd-patterns\.md'
+    min: 0
     max: 0
   - name: patterns-has-typecheck-command
     type: regex

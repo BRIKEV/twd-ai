@@ -169,7 +169,7 @@ await twd.notExists(".spinner");
 | State | Reset in `beforeEach` |
 |---|---|
 | Stores (Zustand, Redux, Jotai, Pinia) | The store's reset method |
-| Query caches (TanStack Query, SWR, Apollo, RTK Query) | The cache singleton's clear — see `.claude/twd-patterns.md` |
+| Query caches (TanStack Query, SWR, Apollo, RTK Query) | The cache singleton's clear — see `.agents/twd-patterns.md` |
 | localStorage / sessionStorage | `localStorage.clear()` |
 | Module singletons | Re-assign to the initial value |
 

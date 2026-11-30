@@ -12,6 +12,7 @@ writes. They catch an edit that quietly reverts a rule the skills depend on.
 | `twd-mock-component` | `twd` | A page around a camera scanner wrapped in `MockedComponent`: `twd.mockComponent()` before visit, the fake calls `onScan` with the scanner's payload, component mocks cleared in `beforeEach`, no Sinon or module mocks, the page left untouched |
 | `twd-run-loop` | `twd` | A suite with one test mocking the wrong URL, run through a stand-in `twd-cli` the scaffold writes (no browser; it honours `--test` and writes `run.json`): a filtered run before the unfiltered closing run, `run.json` read, the mock fixed in the test and the app left alone |
 | `twd-not-for-unit-tests` | `twd` | A Vitest unit test for a pure function, in a project that also has TWD: the skill is never invoked and the file is plain Vitest. Δ stays near zero by design; the case guards the skill's `description` |
+| `twd-patterns-moved` | `twd` | A project whose patterns file is still in `.claude/`: the skill moves it to `.agents/twd-patterns.md` and writes the test from its `beforeEach` template |
 | `setup-vite-react-query` | `twd-setup` | The common case: `twd()` Vite plugin with a `.tsx` test pattern and no entry-file code, `removeMockServiceWorker()` next to it and `mock-sw.js` not gitignored, `twd.config.json`, `test:ci`, `.twd/` ignored, twd-lint added to the ESLint config, and `twd-patterns.md` with the type-check command and `queryClient.clear()` |
 | `ci-setup-recording` | `twd-ci-setup` | Test workflow on the `run` action, a separate label-triggered recording workflow pinned to `v1.10.0` with full history, and both starting the mock API with the same env var as a commented placeholder |
 
@@ -24,7 +25,8 @@ $1.80 and a few minutes. It shows an obvious break, not a flaky one.
 
 ```bash
 PATH="/usr/local/bin:$PATH" claude plugin eval . --scaffold --trust-plugin --runs 1 --ablation none \
-  --allow-tools Write Edit "Bash(npx tsc *)" "Bash(npx twd-lint *)" "Bash(npx twd-cli *)" --no-publish
+  --allow-tools Write Edit "Bash(npx tsc *)" "Bash(npx twd-lint *)" "Bash(npx twd-cli *)" \
+  "Bash(mkdir -p .agents)" "Bash(mv .claude/twd-patterns.md .agents/twd-patterns.md)" --no-publish
 ```
 
 **Full**, before a release or when trying another model: three runs per case,
@@ -33,7 +35,8 @@ with and without the plugin. About $10 and 25 minutes, or less with `-j 3` to ru
 ```bash
 PATH="/usr/local/bin:$PATH" claude plugin eval . --scaffold --trust-plugin --threshold 0.9 \
   --model claude-opus-5-5 --judge-model claude-sonnet-5-5 \
-  --allow-tools Write Edit "Bash(npx tsc *)" "Bash(npx twd-lint *)" "Bash(npx twd-cli *)" --no-publish
+  --allow-tools Write Edit "Bash(npx tsc *)" "Bash(npx twd-lint *)" "Bash(npx twd-cli *)" \
+  "Bash(mkdir -p .agents)" "Bash(mv .claude/twd-patterns.md .agents/twd-patterns.md)" --no-publish
 ```
 
 Two models take part: `--model` is the agent using the skills, `--judge-model`
@@ -67,9 +70,9 @@ votes on the `llm` graders. Pin both, and change one thing per comparison:
 A new case also gets a row in the Tested Scenarios table of the root
 `README.md`.
 
-Eval runs refuse writes into `.claude/`, so `setup-vite-react-query` grades
-the `twd-patterns.md` write the skill attempted, from the trace, rather than the
-file on disk.
+Eval runs refuse anything that changes `.claude/`, so in `twd-patterns-moved`
+the `mv` out of it is denied: the case grades the move the skill attempted,
+and that the test was still written from the file.
 
 ## Baseline
 
