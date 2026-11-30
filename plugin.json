@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "twd",
+  "version": "1.4.2",
+  "description": "TWD (Test While Developing) — deterministic in-browser testing skills for AI coding agents. Writes, runs, and fixes component/page-level browser tests for SPAs.",
+  "author": {
+    "name": "BRIKEV",
+    "url": "https://github.com/BRIKEV"
+  },
+  "homepage": "https://twd.dev",
+  "repository": "https://github.com/BRIKEV/twd-ai",
+  "license": "MIT",
+  "keywords": ["testing", "twd", "browser-testing", "frontend"]
+}

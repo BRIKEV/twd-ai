@@ -22,6 +22,26 @@ jobs:
           npx -y @anthropic-ai/claude-code@2.1.295 plugin validate --strict .
           npx -y @anthropic-ai/claude-code@2.1.295 plugin validate --strict skills
 
+      # The root `plugin.json` is the Agent Plugins manifest that Cursor, Codex
+      # and Copilot read; `.claude-plugin/plugin.json` is the one Claude Code
+      # reads. They describe the same plugin, so name and version must agree.
+      - name: Check both manifests agree
+        run: |
+          node -e '
+            const open = require("./plugin.json");
+            const claude = require("./.claude-plugin/plugin.json");
+            const schema = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json";
+            const errors = [];
+            if (open.$schema !== schema) errors.push(`plugin.json $schema must be ${schema}`);
+            for (const key of ["name", "version"]) {
+              if (open[key] !== claude[key]) {
+                errors.push(`${key} differs: plugin.json has ${open[key]}, .claude-plugin/plugin.json has ${claude[key]}`);
+              }
+            }
+            for (const error of errors) console.log(`::error::${error}`);
+            process.exit(errors.length ? 1 : 0);
+          '
+
       # `plugin validate` checks frontmatter and manifests, not the text. Every
       # `references/<file>.md` a skill names must exist in that skill's folder.
       - name: Check skill references resolve
