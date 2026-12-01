@@ -2,7 +2,7 @@
 name: twd-ci-setup
 description: Sets up CI for TWD tests — generates GitHub Actions workflow, installs twd-cli if missing, optionally configures code coverage, contract validation and PR video recording
 disable-model-invocation: true
-allowed-tools: [Read, Write, Edit, Glob, Grep, Bash(npm install *), Bash(npm run test:ci), Bash(npx twd-cli run)]
+allowed-tools: [Read, Write, Edit, Glob, Grep, Bash(npm install --save-dev twd-cli), Bash(npm install --save-dev vite-plugin-istanbul nyc), Bash(npm run test:ci), Bash(npx twd-cli run)]
 ---
 
 # TWD CI Setup

@@ -2,7 +2,7 @@
 name: twd
 description: TWD agent — writes deterministic in-browser component/page tests that run against the app's own dev server, runs them headlessly via twd-cli, reads the structured failure, fixes and re-runs until green. Complementary to Playwright/Cypress, not a replacement.
 argument-hint: ["run all tests", "test login page", "write tests for user dashboard"]
-allowed-tools: [Read, Write, Edit, Glob, Grep, Bash(npm install --save-dev twd-js twd-cli), Bash(npx twd-js init *), Bash(npx tsc *), Bash(npx vue-tsc *), Bash(npm run typecheck), Bash(npm run type-check), Bash(npx twd-lint *), Bash(npx twd-cli run), Bash(npx twd-cli run *), Bash(npx twd-cli report *), Bash(curl -s *), Bash(git symbolic-ref *), Bash(git -C * symbolic-ref *), Bash(npx twd-relay run), Bash(npx twd-relay run *), Task]
+allowed-tools: [Read, Write, Edit, Glob, Grep, Bash(npm install --save-dev twd-*), Bash(npm install --save-dev @testing-library/*), Bash(npm install -D sinon), Bash(npx twd-js init *), Bash(npx tsc *), Bash(npx vue-tsc *), Bash(npm run typecheck), Bash(npm run type-check), Bash(npx twd-lint *), Bash(npx twd-cli run), Bash(npx twd-cli run *), Bash(npx twd-cli report *), Bash(curl -s --max-time 3 -o /dev/null -w *), Bash(git symbolic-ref *), Bash(git -C * symbolic-ref *), Bash(npx twd-relay run), Bash(npx twd-relay run *), Task]
 ---
 
 <!-- Security metadata:
@@ -137,6 +137,6 @@ Summarize:
 
 - **Package installation**: Only `twd-js` and `twd-cli`
 - **Write scope**: Test files (`src/twd-tests/**`), mock data files (`src/twd-tests/mocks/`), vite config (TWD plugin only), `twd.config.json`, `.gitignore` (the `.twd/` line only), entry point (dev-guarded init block, non-Vite only)
-- **Execution scope**: `npx twd-js init <dir> --save`, `npx twd-cli run [--test --changed-since --record --report-dir]`, `npx twd-cli report`, the project's type-check command (`npx tsc --noEmit`, `npx vue-tsc --noEmit` or its `typecheck` script), `npx twd-lint <files> [--fix --format json]`, `curl -s <url>`, `git symbolic-ref`, and — only through `references/relay.md` — `npx twd-relay run [--port --path --test]`
+- **Execution scope**: `npx twd-js init <dir> --save`, `npx twd-cli run [--test --changed-since --record --report-dir]`, `npx twd-cli report`, the project's type-check command (`npx tsc --noEmit`, `npx vue-tsc --noEmit` or its `typecheck` script), `npx twd-lint <files> [--fix --format json]`, the `curl` reachability probe, `git symbolic-ref`, and — only through `references/relay.md` — `npx twd-relay run [--port --path --test]`
 - **No production code**: All TWD code must be behind a guard the bundler folds at build time — the `twd()` plugin on Vite, a `TWD_ENABLED` define on Angular, `process.env.NODE_ENV` on Webpack — so it is tree-shaken out of production builds. Never a runtime guard such as `isDevMode()`
 - **No app code changes** unless the user explicitly requests it — fix tests, not application code, by default
