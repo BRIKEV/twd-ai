@@ -5,13 +5,13 @@
     "email": "hello@twd.dev"
   },
   "metadata": {
-    "description": "TWD (Test While Developing) — deterministic in-browser testing plugin for Claude Code."
+    "description": "TWD (Test While Developing) — deterministic in-browser testing skills for AI coding agents."
   },
   "plugins": [
     {
       "name": "twd",
       "source": "./",
-      "description": "TWD (Test While Developing) — deterministic in-browser testing plugin for Claude Code. Writes, runs, and fixes component/page-level browser tests for SPAs."
+      "description": "TWD (Test While Developing) — deterministic in-browser testing skills for AI coding agents. Writes, runs, and fixes component/page-level browser tests for SPAs."
     }
   ]
 }
