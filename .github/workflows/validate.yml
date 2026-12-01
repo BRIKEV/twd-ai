@@ -42,6 +42,34 @@ jobs:
             process.exit(errors.length ? 1 : 0);
           '
 
+      # Outside Claude Code there is no plugin namespace: a skill is installed
+      # under its bare name, and one called `setup` replaces a project's own.
+      # Every skill is `twd` or starts with `twd-`, is named after its folder
+      # as the Agent Skills spec requires, and nothing points at an old name:
+      # the old commands, the old folders, or a backticked `setup` / `ci-setup`.
+      # This file is left out because it spells the patterns.
+      - name: Check skill names
+        run: |
+          status=0
+          for skill in skills/*/; do
+            dir=$(basename "$skill")
+            name=$(sed -n 's/^name: *//p' "$skill/SKILL.md" | head -1)
+            if [ "$name" != "$dir" ]; then
+              echo "::error file=${skill}SKILL.md::name is '$name' but the folder is '$dir'"
+              status=1
+            fi
+            case "$dir" in
+              twd|twd-*) ;;
+              *) echo "::error file=$skill::skill '$dir' must be 'twd' or start with 'twd-'"; status=1 ;;
+            esac
+          done
+          old='twd:(ci-)?setup([^a-z-]|$)|skills/(ci-)?setup([^a-z-]|$)|`(ci-)?setup`'
+          if git grep -nE "$old" -- . ':!specs' ':!.github/workflows/validate.yml'; then
+            echo "::error::found references to the old skill names above"
+            status=1
+          fi
+          exit $status
+
       # `plugin validate` checks frontmatter and manifests, not the text. Every
       # `references/<file>.md` a skill names must exist in that skill's folder.
       - name: Check skill references resolve

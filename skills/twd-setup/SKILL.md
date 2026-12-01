@@ -1,8 +1,8 @@
 ---
-name: setup
+name: twd-setup
 description: Configures TWD for a project — detects settings, generates .agents/twd-patterns.md, installs twd-js and twd-cli, writes twd.config.json, and wires up the twd() Vite plugin (or the manual initTWD entry-file approach for non-Vite projects)
 disable-model-invocation: true
-allowed-tools: [Read, Write, Edit, Glob, Grep, Bash(npm install *), Bash(npx twd-js init *), Bash(npx twd-cli run), Bash(npx twd-lint *), Bash(npm run lint:twd), Bash(curl -s *), Bash(git symbolic-ref *), Bash(git -C * symbolic-ref *), Bash(git mv *), Bash(git check-ignore *), AskUserQuestion]
+allowed-tools: [Read, Write, Edit, Glob, Grep, Bash(npm install --save-dev twd-js twd-cli), Bash(npm install --save-dev twd-js), Bash(npm install --save-dev twd-cli), Bash(npm install --save-dev twd-lint), Bash(npx twd-js init *), Bash(npx twd-cli run), Bash(npx twd-lint *), Bash(npm run lint:twd), Bash(npx tsc *), Bash(npx vue-tsc *), Bash(npm run typecheck), Bash(npm run type-check), Bash(curl -s --max-time 3 -o /dev/null -w *), Bash(git symbolic-ref *), Bash(git -C * symbolic-ref *), Bash(git check-ignore *), AskUserQuestion]
 ---
 
 # TWD Project Setup
@@ -65,11 +65,7 @@ Read these files to pre-fill answers (read all in parallel):
 
    These libraries cache fetched data at the module level. Because `twd.visit(...)` is an SPA navigation (no page reload), the cache survives across tests and the **second** test against a fetching page will short-circuit on cached data instead of calling `fetch` — meaning TWD mocks never match and tests fail with misleading "rule not executed" errors. Step 2 Batch 2 asks the user how to reset whichever cache is in use.
 
-8. **Patterns file.** `.agents/twd-patterns.md` is the file this skill writes. `.claude/twd-patterns.md` is the legacy path, still read when it is the only copy.
-   - `.agents/twd-patterns.md` exists — offer to update vs overwrite, whether or not the legacy file is also present. Leave the legacy file unless the user asks to remove it. When updating, replace an old `### Relay Commands` section with Runner Commands and add any missing Project Configuration lines (App URL, Dev command, Default branch, Type-check command, Closing run).
-   - Only `.claude/twd-patterns.md` exists — offer to move it. Create `.agents/` if it does not exist, then `git mv .claude/twd-patterns.md .agents/twd-patterns.md`, then update the moved file the same way. If the user declines, update `.claude/twd-patterns.md` in place and do not write a second copy.
-   - Neither exists — Step 3 creates `.agents/twd-patterns.md`.
-
+8. **Check if `.agents/twd-patterns.md` already exists** — offer to update vs overwrite. When updating, add any missing Project Configuration lines (App URL, Dev command, Default branch, Type-check command, Closing run).
 9. **Dev command** — scan `package.json` scripts for a companion service the app needs before it renders: a `serve`, `serve:dev`, `mock*` or `api*` script, or anything invoking `json-server`. If one exists and a script starts both (typically `serve:dev`), the dev command is `npm run serve:dev`; otherwise `npm run dev`.
 
 10. **Default branch** — `git symbolic-ref --short refs/remotes/origin/HEAD`, strip `origin/`. Fall back to `main` when there is no remote.
@@ -139,7 +135,7 @@ After confirming batch 1, use `AskUserQuestion` for each of these that requires 
 
 ## Step 3: Generate `.agents/twd-patterns.md`
 
-Create the `.agents/` directory if it doesn't exist, then write `.agents/twd-patterns.md` with the following sections. **Only include sections that are relevant** — omit sections that don't apply. If Step 1 kept the legacy file because the user declined the move, update `.claude/twd-patterns.md` instead of creating a second file.
+Create the `.agents/` directory if it doesn't exist, then write `.agents/twd-patterns.md` with the following sections. **Only include sections that are relevant** — omit sections that don't apply.
 
 Before writing `.agents/twd-patterns.md`, run `git check-ignore -q -- .agents/twd-patterns.md`. Exit 0 means that path is gitignored: warn the user the patterns file will not be committed, so another clone will not see it. Do not change `.gitignore` unless they ask. Exit 1 means it is not ignored. Any other exit (for example, not a git repository) — skip the warning.
 
@@ -290,7 +286,7 @@ Using Step 1 item 11 and the entry-file and Vite-config checks, list which of th
 
    > Existing manual `initTWD` block found in your entry file. Remove it and rely on the `twd()` Vite plugin?
 
-   If the user agrees, delete that block. **Leave any `createBrowserClient(` block and any `twdRemote()` plugin exactly as they are** — they belong to twd-relay, which this skill neither installs nor removes.
+   If the user agrees, delete the `initTWD(` call and the imports only it uses. **Leave anything else in that block exactly as it is.**
 
    #### Branch A — Vite project (`isVite = true`, preferred path)
 
@@ -355,7 +351,7 @@ Using Step 1 item 11 and the entry-file and Vite-config checks, list which of th
    { "url": "APP_URL", "coverage": false }
    ```
 
-   `coverage` is `false` because twd-cli collects coverage by default and prints `No code coverage data found.` on every run until instrumentation is set up — `/twd:ci-setup` turns it on when the user wants coverage. Everything else is a twd-cli default. If the file already exists, show it and merge: set `url` only if it is missing, never overwrite other keys.
+   `coverage` is `false` because twd-cli collects coverage by default and prints `No code coverage data found.` on every run until instrumentation is set up — `twd-ci-setup` turns it on when the user wants coverage. Everything else is a twd-cli default. If the file already exists, show it and merge: set `url` only if it is missing, never overwrite other keys.
 
 7. **Add the `test:ci` script** to `package.json`: `"test:ci": "npx twd-cli run"`. If a different `test:ci` already exists, show it and ask before replacing it.
 
@@ -388,12 +384,12 @@ Using Step 1 item 11 and the entry-file and Vite-config checks, list which of th
      });
 
      it("renders the home page", async () => {
-       // Use the /twd skill to write actual test content
+       // Use the twd skill to write actual test content
      });
    });
    ```
 
-   > **Rules for this scaffold**: Only include `Sinon.restore()` if a third-party module was configured (`references/third-party.md`). Only include client store reset if a client state library was configured. Only include the server-state cache reset (e.g. `queryClient.clear()`) if a server-state cache was configured AND the user provided a path or accepted scaffolding (sub-step 5). The `it` blocks must be empty with a comment pointing to the `/twd` skill. Import only what the scaffold uses — `userEvent`, `screenDom` and `expect` would be unused and fail `no-unused-vars`; the `/twd` skill adds them with the first real test. If the user specified a different test location, use that instead of `src/twd-tests/`.
+   > **Rules for this scaffold**: Only include `Sinon.restore()` if a third-party module was configured (`references/third-party.md`). Only include client store reset if a client state library was configured. Only include the server-state cache reset (e.g. `queryClient.clear()`) if a server-state cache was configured AND the user provided a path or accepted scaffolding (sub-step 5). The `it` blocks must be empty with a comment pointing to the `twd` skill. Import only what the scaffold uses — `userEvent`, `screenDom` and `expect` would be unused and fail `no-unused-vars`; the `twd` skill adds them with the first real test. If the user specified a different test location, use that instead of `src/twd-tests/`.
 
 11. **Verify the wiring.** Lint the scaffold once — `npx twd-lint src/twd-tests` (or the test folder used) exits `0`. When `TYPECHECK_COMMAND` is not `none`, run it once too. The twd agent depends on it before every first run, so a command that fails on the project's own config (e.g. TS5101, a deprecated `baseUrl` under TypeScript 6) must surface now: report the error and the fix, and do not change the tsconfig without asking. Then probe the app URL once:
 
@@ -423,4 +419,4 @@ When done, summarize:
 - Next steps, in this order:
   1. If the verification run did not happen: start the app with `DEV_COMMAND` and run `npm run test:ci`
   2. Ask for tests (the `twd` skill writes and runs them headlessly)
-  3. Optionally run `/twd:ci-setup` for a GitHub Actions workflow
+  3. Optionally run the `twd-ci-setup` skill for a GitHub Actions workflow

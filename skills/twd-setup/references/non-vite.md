@@ -1,6 +1,6 @@
 # Non-Vite Entry-File Setup
 
-Read by `/twd:setup` Step 4, Branch B, when the project is provably non-Vite. Insert the block BEFORE the app mount code.
+Read by `twd-setup` Step 4, Branch B, when the project is provably non-Vite. Insert the block BEFORE the app mount code.
 
 The guard must be a value the bundler folds to a constant at build time, or the test files and twd-js ship in production as dead lazy chunks.
 

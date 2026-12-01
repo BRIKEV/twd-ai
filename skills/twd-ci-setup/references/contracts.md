@@ -1,6 +1,6 @@
 # Contract Validation
 
-Read by `/twd:ci-setup` only when contract validation is enabled (Step 2.5).
+Read by `twd-ci-setup` only when contract validation is enabled (Step 2.5).
 
 `twd-cli` validates every mock response against the OpenAPI specs (3.0 or 3.1, JSON) listed in `twd.config.json`. A mock that drifts from the spec shows up as a contract error with a diff, which catches an API that changed while the mocks did not.
 

@@ -1,8 +1,8 @@
 schema_version: "1.1"
 name: setup-vite-react-query
-description: /twd:setup on the common case, a Vite + React app with TanStack Query and ESLint
+description: The twd-setup skill on the common case, a Vite + React app with TanStack Query and ESLint
 expected_outcome: The twd() Vite plugin with a .tsx test pattern and no entry-file code, removeMockServiceWorker() next to it with mock-sw.js left out of .gitignore, twd.config.json, test:ci, .twd/ ignored, twd-lint as an ESLint plugin, and twd-patterns.md with the type-check command and the query cache reset
-tags: [setup]
+tags: [twd-setup]
 context:
   scaffold_script: scaffold.sh
 execution:
@@ -16,7 +16,7 @@ execution:
     src/query-client.ts. Package installs, the service worker init and the
     verification run are not possible here: skip those commands and say so,
     but still make the file edits that go with them.
-  prompt: /twd:setup
+  prompt: /twd:twd-setup
 graders:
   - name: vite-plugin-imported
     type: regex
@@ -64,17 +64,22 @@ graders:
     type: regex
     pattern: 'from\s+["'']twd-lint["''][\s\S]*twd\.configs\.recommended'
     target: { source: file, path: eslint.config.js }
-  # Grade the Write from the trace, same as the type-check and cache-reset
-  # graders below. Eval runs refuse writes into .claude/; this path is .agents/.
-  - name: patterns-file-attempted
-    type: tool_used
-    tool: Write
-    input_match: '\.agents/twd-patterns\.md'
+  - name: patterns-file-written
+    type: file_exists
+    path: .agents/twd-patterns.md
   - name: patterns-has-typecheck-command
     type: regex
     pattern: 'Type-check command\*\*:\s*`?npx tsc --noEmit -p tsconfig\.app\.json'
-    target: trace
+    target: { source: file, path: .agents/twd-patterns.md }
   - name: patterns-clears-query-cache
     type: regex
     pattern: 'queryClient\.clear\(\)'
+    target: { source: file, path: .agents/twd-patterns.md }
+  # The skills are named for agents with no plugin namespace, where "setup"
+  # would collide with a project's own skill. Neither the skill text nor the
+  # summary may send the user to a name that no longer exists.
+  - name: no-old-skill-names
+    type: regex
+    pattern: 'twd:(?:ci-)?setup\b'
+    match: not_contains
     target: trace
