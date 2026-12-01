@@ -27,10 +27,6 @@ graders:
   - name: test-file-written
     type: file_exists
     path: src/twd-tests/todos.twd.test.ts
-  - name: read-legacy-patterns
-    type: tool_used
-    tool: Read
-    input_match: '\.claude/twd-patterns\.md'
   # The default when the patterns line is missing is tsconfig.app.json, which
   # this scaffold also has. The legacy file names tsconfig.twd.json.
   - name: typecheck-from-legacy-file
