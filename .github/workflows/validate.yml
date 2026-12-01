@@ -61,7 +61,7 @@ jobs:
               *) echo "::error file=$skill::skill '$dir' must be 'twd' or start with 'twd-'"; status=1 ;;
             esac
           done
-          if git grep -nE 'twd:(ci-)?setup\b' -- skills evals README.md; then
+          if git grep -nE 'twd:(ci-)?setup([^a-z-]|$)' -- skills evals README.md; then
             echo "::error::found references to the old skill names above"
             status=1
           fi

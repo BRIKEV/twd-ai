@@ -68,10 +68,9 @@ votes on the `llm` graders. Pin both, and change one thing per comparison:
 A new case also gets a row in the Tested Scenarios table of the root
 `README.md`.
 
-`setup-vite-react-query` grades the `.agents/twd-patterns.md` write the skill
-attempted, from the trace, rather than the file on disk — the same way it
-grades the type-check line and the query-cache reset. Eval runs refuse writes
-into `.claude/`, which is where this file used to go.
+`setup-vite-react-query` grades `.agents/twd-patterns.md` on disk and fails a
+write to `.claude/twd-patterns.md`. Eval runs refuse writes into `.claude/`,
+so a case cannot grade a file there.
 
 ## Baseline
 
