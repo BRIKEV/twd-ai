@@ -100,11 +100,10 @@ Scenarios outside this table may still work; they are not guarded yet, and neith
 | `twd-js` | Core testing library | devDependency |
 | `twd-cli` | Headless test runner — the agent loop and CI | devDependency |
 | `twd-lint` | Lints TWD tests: missing `await`, wrong runner imports, `rule.request.body`, `it.only` | devDependency (optional) |
-| `twd-relay` | Watch a run live in your own tab | devDependency (optional) |
 | `vite-plugin-istanbul` | Code coverage instrumentation | devDependency (optional) |
 | `nyc` | Coverage reporting (text, html, lcov) | devDependency (optional) |
 
-All packages are published by [BRIKEV](https://www.npmjs.com/~brikev) under MIT license. TWD code is guarded by `import.meta.env.DEV` — never included in production builds. `twd-cli` and `twd-relay` operate exclusively on localhost.
+All packages are published by [BRIKEV](https://www.npmjs.com/~brikev) under MIT license. TWD code is guarded by `import.meta.env.DEV` — never included in production builds. `twd-cli` operates exclusively on localhost.
 
 ## Project Config: `.agents/twd-patterns.md`
 

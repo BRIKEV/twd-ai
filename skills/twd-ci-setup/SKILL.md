@@ -290,7 +290,7 @@ CI starts the dev server in production mode, and local work stays on `npm run de
 With coverage, make it `CI=true NODE_ENV=production vite`. If `dev` passes flags (`vite --port 3000`), copy them into `dev:ci`.
 
 In this mode `import.meta.env.DEV` is `false` on `vite serve` too:
-- **TWD loaded by an `initTWD(` block behind `import.meta.env.DEV`** (Step 1 item 11): that block never runs and no tests load. Keep `dev:ci` as `CI=true vite` with coverage, leave it out without coverage, and suggest the `twd-setup` skill to move to the `twd()` plugin. A `createBrowserClient(` block for twd-relay behind the same guard is fine, because CI does not use the relay.
+- **TWD loaded by an `initTWD(` block behind `import.meta.env.DEV`** (Step 1 item 11): that block never runs and no tests load. Keep `dev:ci` as `CI=true vite` with coverage, leave it out without coverage, and suggest the `twd-setup` skill to move to the `twd()` plugin.
 - **App code that branches on `import.meta.env.DEV`** takes its production branch. That is the point of the mode, but a test that relied on a dev-only branch now fails. Tell the user to run `npm run dev:ci` and `npm run test:ci` once locally; do not start the server yourself.
 
 ### If coverage was requested, also add:

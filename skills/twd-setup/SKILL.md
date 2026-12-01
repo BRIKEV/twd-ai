@@ -2,7 +2,7 @@
 name: twd-setup
 description: Configures TWD for a project — detects settings, generates .agents/twd-patterns.md, installs twd-js and twd-cli, writes twd.config.json, and wires up the twd() Vite plugin (or the manual initTWD entry-file approach for non-Vite projects)
 disable-model-invocation: true
-allowed-tools: [Read, Write, Edit, Glob, Grep, Bash(npm install --save-dev twd-*), Bash(npx twd-js init *), Bash(npx twd-cli run), Bash(npx twd-lint *), Bash(npm run lint:twd), Bash(npx tsc *), Bash(npx vue-tsc *), Bash(npm run typecheck), Bash(npm run type-check), Bash(curl -s --max-time 3 -o /dev/null -w *), Bash(git symbolic-ref *), Bash(git -C * symbolic-ref *), Bash(mkdir -p .agents), Bash(mv .claude/twd-patterns.md .agents/twd-patterns.md), Bash(git check-ignore *), AskUserQuestion]
+allowed-tools: [Read, Write, Edit, Glob, Grep, Bash(npm install --save-dev twd-js twd-cli), Bash(npm install --save-dev twd-js), Bash(npm install --save-dev twd-cli), Bash(npm install --save-dev twd-lint), Bash(npx twd-js init *), Bash(npx twd-cli run), Bash(npx twd-lint *), Bash(npm run lint:twd), Bash(npx tsc *), Bash(npx vue-tsc *), Bash(npm run typecheck), Bash(npm run type-check), Bash(curl -s --max-time 3 -o /dev/null -w *), Bash(git symbolic-ref *), Bash(git -C * symbolic-ref *), Bash(mkdir -p .agents), Bash(mv .claude/twd-patterns.md .agents/twd-patterns.md), Bash(git check-ignore *), AskUserQuestion]
 ---
 
 # TWD Project Setup
@@ -290,7 +290,7 @@ Using Step 1 item 11 and the entry-file and Vite-config checks, list which of th
 
    > Existing manual `initTWD` block found in your entry file. Remove it and rely on the `twd()` Vite plugin?
 
-   If the user agrees, delete that block. **Leave any `createBrowserClient(` block and any `twdRemote()` plugin exactly as they are** — they belong to twd-relay, which this skill neither installs nor removes.
+   If the user agrees, delete the `initTWD(` call and the imports only it uses. **Leave anything else in that block exactly as it is.**
 
    #### Branch A — Vite project (`isVite = true`, preferred path)
 

@@ -5,7 +5,6 @@
 
 twd-cli launches its own headless browser against the running dev server. Only
 the dev server has to be up — no tab, no focus, nothing for the user to watch.
-To watch a run live instead, see `relay.md`; do not reach for it otherwise.
 
 ## Resolving the URL
 

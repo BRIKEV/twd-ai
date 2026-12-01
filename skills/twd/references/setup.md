@@ -49,8 +49,7 @@ export default defineConfig({
 runs in `vite dev`. Vite still copies `public/mock-sw.js` into the build, so
 `removeMockServiceWorker()` removes it there. If a previous setup left
 an `initTWD(...)` block in the entry file, offer to delete it — the plugin
-replaces it. Leave any `twdRemote()` or `createBrowserClient(` wiring
-untouched; it belongs to twd-relay.
+replaces it. Leave anything else in that block untouched.
 
 ### Angular
 
@@ -133,4 +132,4 @@ npx twd-cli run
 ```
 
 Exit code 0, and `"outcome": "passed"` in `.twd/report/run.json`, means setup
-is complete. To also watch runs live in a tab, see `relay.md`.
+is complete.
