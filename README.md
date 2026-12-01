@@ -1,29 +1,41 @@
-# TWD Plugin for Claude Code
+# TWD Skills for AI Coding Agents
 
-Deterministic in-browser testing plugin for Claude Code. Writes, runs, and fixes component-level browser tests for SPAs using [TWD (Test While Developing)](https://github.com/BRIKEV/twd).
+Skills that let an AI coding agent write, run, and fix deterministic in-browser tests for SPAs with [TWD (Test While Developing)](https://github.com/BRIKEV/twd). They follow the open [Agent Skills](https://agentskills.io) format, so the same three skills work in Claude Code, Cursor, Codex, GitHub Copilot and any other agent that reads it.
 
 TWD tests run inside the app's own dev server — your real app and component tree, with APIs mocked by a service worker. The agent runs them headlessly with `twd-cli`, so nothing needs a human watching a tab. This makes TWD **complementary to E2E tools like Playwright or Cypress**, not a replacement: use TWD for fast, deterministic component and page-level tests during development; use Playwright/Cypress for full end-to-end flows across real network requests and browsers.
 
 ## Installation
 
-Add the marketplace and install the plugin:
+**Claude Code** — as a plugin:
 
 ```bash
 claude plugin marketplace add BRIKEV/twd-ai
 claude plugin install twd@twd-ai
 ```
 
-In Claude Code the skills are namespaced by the plugin: `/twd:twd-setup`, `/twd:twd-ci-setup` and `/twd:twd`. Agents without a plugin namespace use the bare names: `twd-setup`, `twd-ci-setup` and `twd`.
+**Cursor, Codex, GitHub Copilot and other agents** — with the [Agent Skills CLI](https://github.com/vercel-labs/skills), which copies the skills into the project (`.agents/skills/`) and links them for the agents you pick:
+
+```bash
+npx skills add BRIKEV/twd-ai
+```
+
+The repository also carries a root `plugin.json` in the [Agent Plugins](https://agent-plugins.org) format, for agents that install plugins from a repository.
+
+## Invoking the Skills
+
+| Skill | Claude Code | Other agents |
+|---|---|---|
+| `twd-setup` | `/twd:twd-setup` | `twd-setup` |
+| `twd-ci-setup` | `/twd:twd-ci-setup` | `twd-ci-setup` |
+| `twd` | Picked up on its own when you ask for testing work | The same |
+
+Claude Code prefixes a plugin's skills with the plugin name. Other agents use the bare name with their own syntax, `/twd-setup` in most of them. The two setup skills are meant to be invoked by you; `twd` is chosen by the agent from your request.
 
 ## What's Included
 
-### `/twd:twd-setup` Command
+### `twd-setup`
 
 Interactive setup that detects your project configuration and generates `.agents/twd-patterns.md` — a project-specific config file the TWD agent reads for every test run. An existing `.claude/twd-patterns.md` still works; `twd-setup` offers to move it.
-
-```
-/twd:twd-setup
-```
 
 What it does:
 - Auto-detects framework, Vite config, entry point, CSS libraries
@@ -34,13 +46,9 @@ What it does:
 - Wires the `twd()` Vite plugin (or a dev-only `initTWD` block for non-Vite projects)
 - Runs the suite once against your dev server to confirm the wiring
 
-### `/twd:twd-ci-setup` Command
+### `twd-ci-setup`
 
 Sets up CI/CD for TWD tests — installs `twd-cli`, optionally configures code coverage, and generates a GitHub Actions workflow.
-
-```
-/twd:twd-ci-setup
-```
 
 What it does:
 - Detects your project setup (framework, Vite config, existing workflows)
@@ -51,9 +59,9 @@ What it does:
 - Optionally generates `.github/workflows/twd-record.yml` — label a PR `record` and get one video per test the branch added
 - Wires the environment variables and mock-API steps the app needs into **both** workflows — a recording has to start the same app the tests do
 
-### `twd` Skill
+### `twd`
 
-Autonomous testing agent that writes, runs, and fixes in-browser tests. Invoked by the model when you ask for testing work.
+Autonomous testing agent that writes, runs, and fixes in-browser tests. The agent picks it up when you ask for testing work.
 
 Examples:
 - "Write tests for the login page"
@@ -69,12 +77,12 @@ The agent follows a 5-phase workflow:
 
 ## Tested Scenarios
 
-The skills are checked with [plugin evals](https://code.claude.com/docs/en/plugin-evals): each scenario scaffolds a small project, runs the skill without a human in the loop, and grades the files it writes. A scenario listed here is one a skill change cannot quietly break.
+The skills are checked with Claude Code's [plugin evals](https://code.claude.com/docs/en/plugin-evals): each scenario scaffolds a small project, runs the skill without a human in the loop, and grades the files it writes. A scenario listed here is one a skill change cannot quietly break.
 
 | Scenario | Skill | Verified |
 |---|---|---|
-| Vite + React app with TanStack Query and ESLint | `/twd:twd-setup` | `twd()` Vite plugin, `removeMockServiceWorker()` with `mock-sw.js` committed, `twd.config.json`, `test:ci`, twd-lint in the ESLint config, query cache reset in `twd-patterns.md` |
-| App with a mock API and a required env var | `/twd:twd-ci-setup` | Test workflow on the `twd-cli` action, a separate label-triggered recording workflow, both starting the same app |
+| Vite + React app with TanStack Query and ESLint | `twd-setup` | `twd()` Vite plugin, `removeMockServiceWorker()` with `mock-sw.js` committed, `twd.config.json`, `test:ci`, twd-lint in the ESLint config, query cache reset in `twd-patterns.md` |
+| App with a mock API and a required env var | `twd-ci-setup` | Test workflow on the `twd-cli` action, a separate label-triggered recording workflow, both starting the same app |
 | Page flow tests | `twd` | Runner imports, mocks before visit, every async call awaited, payload asserted on the request, type-checked and linted |
 | Component test with Testing Library | `twd` | Rendered into an isolated host, cleaned up between tests, network mocked rather than project code stubbed |
 | A page around a third-party component (camera scanner) | `twd` | The component replaced with `twd.mockComponent()`, its callbacks driven by the fake, the page's own code untouched |
@@ -83,7 +91,7 @@ The skills are checked with [plugin evals](https://code.claude.com/docs/en/plugi
 | A unit-test request in a project with TWD | `twd` | The skill stays out of it: unit tests are left to the project's own runner |
 | A project whose only patterns file is `.claude/twd-patterns.md` | `twd` | That legacy file is read, its type-check command is the one run, and its `beforeEach` line is in the test |
 
-Scenarios outside this table may still work; they are not guarded yet. See [`evals/README.md`](evals/README.md) for the exact checks and how to run them.
+Scenarios outside this table may still work; they are not guarded yet, and neither are other agents: the evals run in Claude Code. See [`evals/README.md`](evals/README.md) for the exact checks and how to run them.
 
 ## Packages Used
 
@@ -100,7 +108,7 @@ All packages are published by [BRIKEV](https://www.npmjs.com/~brikev) under MIT 
 
 ## Project Config: `.agents/twd-patterns.md`
 
-Generated by `/twd:twd-setup`, this file contains:
+Generated by `twd-setup`, this file contains:
 - Framework and Vite configuration
 - Runner commands, app URL, dev command, default branch and type-check command
 - Standard imports and beforeEach template
@@ -110,18 +118,22 @@ Generated by `/twd:twd-setup`, this file contains:
 - Third-party modules (what to Sinon-stub in tests)
 - CSS/component library references
 
-The `twd` agent reads `.agents/twd-patterns.md` at the start of every run, and `.claude/twd-patterns.md` when that is the only copy. `/twd:twd-setup` offers to move a legacy file to the new path.
+The `twd` agent reads `.agents/twd-patterns.md` at the start of every run, and `.claude/twd-patterns.md` when that is the only copy. `twd-setup` offers to move a legacy file to the new path.
 
-## Updating the Plugin
+## Updating
 
-First refresh the marketplace, then update the plugin:
+**Claude Code** — refresh the marketplace, update the plugin, then restart Claude Code:
 
 ```bash
 claude plugin marketplace update twd-ai
 claude plugin update twd@twd-ai
 ```
 
-Restart Claude Code to apply changes.
+**Other agents:**
+
+```bash
+npx skills update
+```
 
 ## License
 

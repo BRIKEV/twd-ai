@@ -2,7 +2,7 @@
 name: twd-ci-setup
 description: Sets up CI for TWD tests — generates GitHub Actions workflow, installs twd-cli if missing, optionally configures code coverage, contract validation and PR video recording
 disable-model-invocation: true
-allowed-tools: [Read, Write, Edit, Glob, Grep, Bash(npm install *)]
+allowed-tools: [Read, Write, Edit, Glob, Grep, Bash(npm install *), Bash(npm run test:ci), Bash(npx twd-cli run)]
 ---
 
 # TWD CI Setup
@@ -291,7 +291,7 @@ With coverage, make it `CI=true NODE_ENV=production vite`. If `dev` passes flags
 
 In this mode `import.meta.env.DEV` is `false` on `vite serve` too:
 - **TWD loaded by an `initTWD(` block behind `import.meta.env.DEV`** (Step 1 item 11): that block never runs and no tests load. Keep `dev:ci` as `CI=true vite` with coverage, leave it out without coverage, and suggest the `twd-setup` skill to move to the `twd()` plugin. A `createBrowserClient(` block for twd-relay behind the same guard is fine, because CI does not use the relay.
-- **App code that branches on `import.meta.env.DEV`** takes its production branch. That is the point of the mode, but a test that relied on a dev-only branch now fails. Run `npm run dev:ci` and `npm run test:ci` once locally before writing the workflow.
+- **App code that branches on `import.meta.env.DEV`** takes its production branch. That is the point of the mode, but a test that relied on a dev-only branch now fails. Tell the user to run `npm run dev:ci` and `npm run test:ci` once locally; do not start the server yourself.
 
 ### If coverage was requested, also add:
 
