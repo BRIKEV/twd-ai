@@ -10,9 +10,10 @@ To watch a run live instead, see `relay.md`; do not reach for it otherwise.
 ## Resolving the URL
 
 `url` in `twd.config.json`, otherwise `http://localhost:5173` plus the base
-path from `.claude/twd-patterns.md`. twd-cli reads the same file, so the probe
-and the run always target the same server. If the app moved to another port,
-fix `url` in `twd.config.json`.
+path from `.agents/twd-patterns.md` (or `.claude/twd-patterns.md` when that is
+the only copy). twd-cli reads `twd.config.json`, so the probe and the run
+always target the same server. If the app moved to another port, fix `url`
+in `twd.config.json`.
 
 ## The probe
 

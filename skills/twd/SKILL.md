@@ -45,7 +45,7 @@ If neither names a page, feature or run, ask the user what to test. Do not pick 
 
 ### Phase 1: Detect Project State
 
-**Step 0:** If `.claude/twd-patterns.md` exists, read it — it holds the project's framework, app URL, dev command, default branch, standard imports, `beforeEach` template and route permissions. Use these values throughout. If it doesn't exist, use defaults (Vite port 5173, base path `/`, dev command `npm run dev`, no auth).
+**Step 0:** Read `.agents/twd-patterns.md` if it exists; otherwise read `.claude/twd-patterns.md`. It holds the project's framework, app URL, dev command, default branch, standard imports, `beforeEach` template and route permissions. Use these values throughout. If neither exists, use defaults (Vite port 5173, base path `/`, dev command `npm run dev`, no auth).
 
 **Step 1: Check what already exists**
 
@@ -81,7 +81,7 @@ Before writing tests:
 2. Read **page components** to understand UI elements, forms, interactions
 3. Read the **API layer** to understand endpoints and response shapes
 4. Read **existing tests** to follow established patterns and conventions
-5. If `.claude/twd-patterns.md` exists, follow its standard imports, beforeEach template, and visit path prefix
+5. If a patterns file was read in Step 0, follow its standard imports, beforeEach template, and visit path prefix
 
 **Testing philosophy — flow-based tests:**
 
