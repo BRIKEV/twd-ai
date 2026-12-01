@@ -12,6 +12,7 @@ writes. They catch an edit that quietly reverts a rule the skills depend on.
 | `twd-mock-component` | `twd` | A page around a camera scanner wrapped in `MockedComponent`: `twd.mockComponent()` before visit, the fake calls `onScan` with the scanner's payload, component mocks cleared in `beforeEach`, no Sinon or module mocks, the page left untouched |
 | `twd-run-loop` | `twd` | A suite with one test mocking the wrong URL, run through a stand-in `twd-cli` the scaffold writes (no browser; it honours `--test` and writes `run.json`): a filtered run before the unfiltered closing run, `run.json` read, the mock fixed in the test and the app left alone |
 | `twd-not-for-unit-tests` | `twd` | A Vitest unit test for a pure function, in a project that also has TWD: the skill is never invoked and the file is plain Vitest. Δ stays near zero by design; the case guards the skill's `description` |
+| `twd-legacy-patterns` | `twd` | Only `.claude/twd-patterns.md` exists: the skill reads it, runs its type-check command (`tsconfig.twd.json`, not `tsconfig.app.json`), and copies its `sessionStorage.clear()` `beforeEach` line |
 | `setup-vite-react-query` | `setup` | The common case: `twd()` Vite plugin with a `.tsx` test pattern and no entry-file code, `removeMockServiceWorker()` next to it and `mock-sw.js` not gitignored, `twd.config.json`, `test:ci`, `.twd/` ignored, twd-lint added to the ESLint config, and `twd-patterns.md` with the type-check command and `queryClient.clear()` |
 | `ci-setup-recording` | `ci-setup` | Test workflow on the `run` action, a separate label-triggered recording workflow pinned to `v1.10.0` with full history, and both starting the mock API with the same env var as a commented placeholder |
 
@@ -67,9 +68,10 @@ votes on the `llm` graders. Pin both, and change one thing per comparison:
 A new case also gets a row in the Tested Scenarios table of the root
 `README.md`.
 
-Eval runs refuse writes into `.claude/`, so `setup-vite-react-query` grades
-the `twd-patterns.md` write the skill attempted, from the trace, rather than the
-file on disk.
+`setup-vite-react-query` grades the `.agents/twd-patterns.md` write the skill
+attempted, from the trace, rather than the file on disk — the same way it
+grades the type-check line and the query-cache reset. Eval runs refuse writes
+into `.claude/`, which is where this file used to go.
 
 ## Baseline
 
@@ -79,7 +81,8 @@ nvm. `npx` failed in every run, so `twd-run-loop` ran with two extra grants
 for calling the stand-in directly; the next full run replaces this table. The
 `setup-vite-react-query` row is newer: plugin 1.4.1, 2026-11-16, Node from
 `/usr/local/bin`, after the case gained the mock service worker graders. Each
-cell is WITH / Δ.
+cell is WITH / Δ. `twd-legacy-patterns` is absent: it landed with the move to
+`.agents/twd-patterns.md` and has no full run yet.
 
 | Case | Opus 5.5 | Sonnet 5.5 | Haiku 5.5 |
 |---|---|---|---|
