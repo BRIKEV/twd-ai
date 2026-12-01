@@ -2,7 +2,7 @@
 name: twd-setup
 description: Configures TWD for a project — detects settings, generates .agents/twd-patterns.md, installs twd-js and twd-cli, writes twd.config.json, and wires up the twd() Vite plugin (or the manual initTWD entry-file approach for non-Vite projects)
 disable-model-invocation: true
-allowed-tools: [Read, Write, Edit, Glob, Grep, Bash(npm install --save-dev twd-js twd-cli), Bash(npm install --save-dev twd-js), Bash(npm install --save-dev twd-cli), Bash(npm install --save-dev twd-lint), Bash(npx twd-js init *), Bash(npx twd-cli run), Bash(npx twd-lint *), Bash(npm run lint:twd), Bash(npx tsc *), Bash(npx vue-tsc *), Bash(npm run typecheck), Bash(npm run type-check), Bash(curl -s --max-time 3 -o /dev/null -w *), Bash(git symbolic-ref *), Bash(git -C * symbolic-ref *), Bash(mkdir -p .agents), Bash(mv .claude/twd-patterns.md .agents/twd-patterns.md), Bash(git check-ignore *), AskUserQuestion]
+allowed-tools: [Read, Write, Edit, Glob, Grep, Bash(npm install --save-dev twd-js twd-cli), Bash(npm install --save-dev twd-js), Bash(npm install --save-dev twd-cli), Bash(npm install --save-dev twd-lint), Bash(npx twd-js init *), Bash(npx twd-cli run), Bash(npx twd-lint *), Bash(npm run lint:twd), Bash(npx tsc *), Bash(npx vue-tsc *), Bash(npm run typecheck), Bash(npm run type-check), Bash(curl -s --max-time 3 -o /dev/null -w *), Bash(git symbolic-ref *), Bash(git -C * symbolic-ref *), Bash(git check-ignore *), AskUserQuestion]
 ---
 
 # TWD Project Setup
@@ -65,11 +65,7 @@ Read these files to pre-fill answers (read all in parallel):
 
    These libraries cache fetched data at the module level. Because `twd.visit(...)` is an SPA navigation (no page reload), the cache survives across tests and the **second** test against a fetching page will short-circuit on cached data instead of calling `fetch` — meaning TWD mocks never match and tests fail with misleading "rule not executed" errors. Step 2 Batch 2 asks the user how to reset whichever cache is in use.
 
-8. **Patterns file.** `.agents/twd-patterns.md` is the file this skill writes. `.claude/twd-patterns.md` is the legacy path, still read when it is the only copy.
-   - `.agents/twd-patterns.md` exists — offer to update vs overwrite, whether or not the legacy file is also present. Leave the legacy file unless the user asks to remove it. When updating, replace an old `### Relay Commands` section with Runner Commands and add any missing Project Configuration lines (App URL, Dev command, Default branch, Type-check command, Closing run).
-   - Only `.claude/twd-patterns.md` exists — offer to move it. Run `mkdir -p .agents`, then `mv .claude/twd-patterns.md .agents/twd-patterns.md` as a separate command (plain `mv` works whether or not git tracks the file), then update the moved file the same way. If the user declines, update `.claude/twd-patterns.md` in place and do not write a second copy.
-   - Neither exists — Step 3 creates `.agents/twd-patterns.md`.
-
+8. **Check if `.agents/twd-patterns.md` already exists** — offer to update vs overwrite. When updating, add any missing Project Configuration lines (App URL, Dev command, Default branch, Type-check command, Closing run).
 9. **Dev command** — scan `package.json` scripts for a companion service the app needs before it renders: a `serve`, `serve:dev`, `mock*` or `api*` script, or anything invoking `json-server`. If one exists and a script starts both (typically `serve:dev`), the dev command is `npm run serve:dev`; otherwise `npm run dev`.
 
 10. **Default branch** — `git symbolic-ref --short refs/remotes/origin/HEAD`, strip `origin/`. Fall back to `main` when there is no remote.
@@ -139,7 +135,7 @@ After confirming batch 1, use `AskUserQuestion` for each of these that requires 
 
 ## Step 3: Generate `.agents/twd-patterns.md`
 
-Create the `.agents/` directory if it doesn't exist, then write `.agents/twd-patterns.md` with the following sections. **Only include sections that are relevant** — omit sections that don't apply. If Step 1 kept the legacy file because the user declined the move, update `.claude/twd-patterns.md` instead of creating a second file.
+Create the `.agents/` directory if it doesn't exist, then write `.agents/twd-patterns.md` with the following sections. **Only include sections that are relevant** — omit sections that don't apply.
 
 Before writing `.agents/twd-patterns.md`, run `git check-ignore -q -- .agents/twd-patterns.md`. Exit 0 means that path is gitignored: warn the user the patterns file will not be committed, so another clone will not see it. Do not change `.gitignore` unless they ask. Exit 1 means it is not ignored. Any other exit (for example, not a git repository) — skip the warning.
 

@@ -9,10 +9,9 @@ the dev server has to be up — no tab, no focus, nothing for the user to watch.
 ## Resolving the URL
 
 `url` in `twd.config.json`, otherwise `http://localhost:5173` plus the base
-path from `.agents/twd-patterns.md` (or `.claude/twd-patterns.md` when that is
-the only copy). twd-cli reads `twd.config.json`, so the probe and the run
-always target the same server. If the app moved to another port, fix `url`
-in `twd.config.json`.
+path from `.agents/twd-patterns.md`. twd-cli reads `twd.config.json`, so the
+probe and the run always target the same server. If the app moved to another
+port, fix `url` in `twd.config.json`.
 
 ## The probe
 

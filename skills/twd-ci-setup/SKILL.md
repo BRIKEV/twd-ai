@@ -27,7 +27,7 @@ Read these files in parallel to understand the current setup:
    - Whether Vite is in use (required for coverage)
    - Existing plugins (istanbul, twd)
    - `server.port` and `base` path
-3. **Patterns file** — `.agents/twd-patterns.md` if it exists, otherwise `.claude/twd-patterns.md`. Detect:
+3. **`.agents/twd-patterns.md`** — detect:
    - Framework, port, base path from existing config
 4. **`twd.config.json`** — check if it already exists
 5. **Glob `.github/workflows/*.yml` AND `.github/workflows/*.yaml`** — check for existing workflows (GitHub Actions supports both extensions)

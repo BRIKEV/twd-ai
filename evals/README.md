@@ -12,7 +12,6 @@ writes. They catch an edit that quietly reverts a rule the skills depend on.
 | `twd-mock-component` | `twd` | A page around a camera scanner wrapped in `MockedComponent`: `twd.mockComponent()` before visit, the fake calls `onScan` with the scanner's payload, component mocks cleared in `beforeEach`, no Sinon or module mocks, the page left untouched |
 | `twd-run-loop` | `twd` | A suite with one test mocking the wrong URL, run through a stand-in `twd-cli` the scaffold writes (no browser; it honours `--test` and writes `run.json`): a filtered run before the unfiltered closing run, `run.json` read, the mock fixed in the test and the app left alone |
 | `twd-not-for-unit-tests` | `twd` | A Vitest unit test for a pure function, in a project that also has TWD: the skill is never invoked and the file is plain Vitest. Δ stays near zero by design; the case guards the skill's `description` |
-| `twd-legacy-patterns` | `twd` | Only `.claude/twd-patterns.md` exists: the skill reads it, runs its type-check command (`tsconfig.twd.json`, not `tsconfig.app.json`), and copies its `sessionStorage.clear()` `beforeEach` line |
 | `setup-vite-react-query` | `twd-setup` | The common case: `twd()` Vite plugin with a `.tsx` test pattern and no entry-file code, `removeMockServiceWorker()` next to it and `mock-sw.js` not gitignored, `twd.config.json`, `test:ci`, `.twd/` ignored, twd-lint added to the ESLint config, and `twd-patterns.md` with the type-check command and `queryClient.clear()` |
 | `ci-setup-recording` | `twd-ci-setup` | Test workflow on the `run` action, a separate label-triggered recording workflow pinned to `v1.10.0` with full history, and both starting the mock API with the same env var as a commented placeholder |
 
@@ -68,17 +67,13 @@ votes on the `llm` graders. Pin both, and change one thing per comparison:
 A new case also gets a row in the Tested Scenarios table of the root
 `README.md`.
 
-`setup-vite-react-query` grades `.agents/twd-patterns.md` on disk and fails a
-write to `.claude/twd-patterns.md`. Eval runs refuse writes into `.claude/`,
-so a case cannot grade a file there.
+`setup-vite-react-query` grades `.agents/twd-patterns.md` on disk.
 
 ## Baseline
 
 The last full runs, to compare a skill edit or another model against: judge
 `claude-sonnet-5-5`, three runs per arm, plugin 2.0.0, 2026-12-01, Node from
-`/usr/local/bin`. Each cell is WITH / Δ. The `twd-legacy-patterns` row comes
-from a second run of that case alone, after a grader that only counted the
-Read tool was removed.
+`/usr/local/bin`. Each cell is WITH / Δ.
 
 | Case | Opus 5.5 | Sonnet 5.5 | Haiku 5.5 |
 |---|---|---|---|
@@ -89,7 +84,6 @@ Read tool was removed.
 | `twd-lint-fix` | 1.00 / +0.14 | 0.95 / +0.24 | 1.00 / +0.62 |
 | `twd-flow-test` | 1.00 / +0.10 | 1.00 / +0.27 | 1.00 / +0.53 |
 | `twd-mock-component` | 1.00 / 0.00 | 1.00 / +0.10 | 1.00 / +0.52 |
-| `twd-legacy-patterns` | 1.00 / 0.00 | 1.00 / +0.44 | 0.44 / -0.56 |
 | `twd-not-for-unit-tests` | 1.00 / 0.00 | 1.00 / 0.00 | 1.00 / 0.00 |
 
 Cost and turns per run, with / without the plugin (judge cost excluded):
@@ -103,15 +97,13 @@ Cost and turns per run, with / without the plugin (judge cost excluded):
 | `twd-lint-fix` | $0.27 / $0.18 · 11 / 8 | $0.09 / $0.08 · 8 / 8 | $0.01 / $0.01 · 11 / 11 |
 | `twd-flow-test` | $0.31 / $0.24 · 14 / 9 | $0.15 / $0.11 · 11 / 11 | $0.02 / $0.02 · 18 / 14 |
 | `twd-mock-component` | $0.37 / $0.24 · 14 / 9 | $0.15 / $0.12 · 13 / 12 | $0.03 / $0.02 · 16 / 16 |
-| `twd-legacy-patterns` | $0.28 / $0.17 · 17 / 7 | $0.12 / $0.08 · 10 / 11 | $0.01 / $0.01 · 14 / 17 |
 | `twd-not-for-unit-tests` | $0.15 / $0.15 · 5 / 6 | $0.06 / $0.07 · 3 / 3 | $0.00 / $0.00 · 5 / 5 |
 
-A full run of the nine cases cost $13.83 on Opus, $6.07 on Sonnet and $0.72 on
-Haiku, and took 6 to 10 minutes with `-j 3`.
+A full run of the eight cases cost about $12.50 on Opus, $5.50 on Sonnet and
+$0.70 on Haiku, and takes 6 to 10 minutes with `-j 3`.
 
 Extra cost only matters where the score is the same in both arms: there the
-skill is cost without gain for that model (`twd-mock-component` and
-`twd-legacy-patterns` on Opus). Where the score without the plugin is low, the
+skill is cost without gain for that model (`twd-mock-component` on Opus). Where the score without the plugin is low, the
 extra cost is what doing it right costs. Each run's `costUsd` and `turns` are in
 `evals/results/<run>/aggregate-result.json`, under `cases[].arms.with` and
 `cases[].arms.without`.
@@ -123,10 +115,5 @@ What the misses were:
   or three on Haiku. Not read from the traces this time; the same graders
   failed in the previous baseline, where Sonnet stopped after a green filtered
   run and Haiku gave up after a denied command.
-- `twd-legacy-patterns`, Haiku, from the traces: its first shell call is a
-  compound command the grants do not cover. After the denial it stops using
-  the shell, so the type check never runs, and in two of three runs it never
-  reads the patterns file either. Without the plugin it scored 1.00, so here
-  the skill costs Haiku points.
 - `twd-lint-fix`, Sonnet: one run left an unawaited call.
 - `ci-setup-recording`, Haiku: one run failed the placeholder comment judge.

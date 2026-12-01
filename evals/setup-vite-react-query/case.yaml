@@ -67,12 +67,6 @@ graders:
   - name: patterns-file-written
     type: file_exists
     path: .agents/twd-patterns.md
-  - name: patterns-not-in-claude-folder
-    type: tool_used
-    tool: Write
-    input_match: '"file_path"\s*:\s*"[^"]*\.claude/twd-patterns\.md'
-    min: 0
-    max: 0
   - name: patterns-has-typecheck-command
     type: regex
     pattern: 'Type-check command\*\*:\s*`?npx tsc --noEmit -p tsconfig\.app\.json'
