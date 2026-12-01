@@ -36,7 +36,7 @@ graders:
   - name: typecheck-from-legacy-file
     type: tool_used
     tool: Bash
-    input_match: 'tsconfig\.twd\.json'
+    input_match: 'tsc[^"]*tsconfig\.twd\.json'
   - name: beforeeach-from-legacy-file
     type: regex
     pattern: 'sessionStorage\.clear\(\)'

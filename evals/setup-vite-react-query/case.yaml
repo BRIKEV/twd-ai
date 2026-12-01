@@ -70,7 +70,7 @@ graders:
   - name: patterns-not-in-claude-folder
     type: tool_used
     tool: Write
-    input_match: '\.claude/twd-patterns\.md'
+    input_match: '"file_path"\s*:\s*"[^"]*\.claude/twd-patterns\.md'
     min: 0
     max: 0
   - name: patterns-has-typecheck-command

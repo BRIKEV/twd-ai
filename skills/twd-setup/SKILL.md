@@ -2,7 +2,7 @@
 name: twd-setup
 description: Configures TWD for a project — detects settings, generates .agents/twd-patterns.md, installs twd-js and twd-cli, writes twd.config.json, and wires up the twd() Vite plugin (or the manual initTWD entry-file approach for non-Vite projects)
 disable-model-invocation: true
-allowed-tools: [Read, Write, Edit, Glob, Grep, Bash(npm install *), Bash(npx twd-js init *), Bash(npx twd-cli run), Bash(npx twd-lint *), Bash(npm run lint:twd), Bash(curl -s *), Bash(git symbolic-ref *), Bash(git -C * symbolic-ref *), Bash(git mv *), Bash(git check-ignore *), AskUserQuestion]
+allowed-tools: [Read, Write, Edit, Glob, Grep, Bash(npm install *), Bash(npx twd-js init *), Bash(npx twd-cli run), Bash(npx twd-lint *), Bash(npm run lint:twd), Bash(curl -s *), Bash(git symbolic-ref *), Bash(git -C * symbolic-ref *), Bash(mkdir -p .agents), Bash(mv .claude/twd-patterns.md .agents/twd-patterns.md), Bash(git check-ignore *), AskUserQuestion]
 ---
 
 # TWD Project Setup
@@ -67,7 +67,7 @@ Read these files to pre-fill answers (read all in parallel):
 
 8. **Patterns file.** `.agents/twd-patterns.md` is the file this skill writes. `.claude/twd-patterns.md` is the legacy path, still read when it is the only copy.
    - `.agents/twd-patterns.md` exists — offer to update vs overwrite, whether or not the legacy file is also present. Leave the legacy file unless the user asks to remove it. When updating, replace an old `### Relay Commands` section with Runner Commands and add any missing Project Configuration lines (App URL, Dev command, Default branch, Type-check command, Closing run).
-   - Only `.claude/twd-patterns.md` exists — offer to move it. Create `.agents/` if it does not exist, then `git mv .claude/twd-patterns.md .agents/twd-patterns.md`, then update the moved file the same way. If the user declines, update `.claude/twd-patterns.md` in place and do not write a second copy.
+   - Only `.claude/twd-patterns.md` exists — offer to move it. Run `mkdir -p .agents`, then `mv .claude/twd-patterns.md .agents/twd-patterns.md` as a separate command (plain `mv` works whether or not git tracks the file), then update the moved file the same way. If the user declines, update `.claude/twd-patterns.md` in place and do not write a second copy.
    - Neither exists — Step 3 creates `.agents/twd-patterns.md`.
 
 9. **Dev command** — scan `package.json` scripts for a companion service the app needs before it renders: a `serve`, `serve:dev`, `mock*` or `api*` script, or anything invoking `json-server`. If one exists and a script starts both (typically `serve:dev`), the dev command is `npm run serve:dev`; otherwise `npm run dev`.
@@ -388,12 +388,12 @@ Using Step 1 item 11 and the entry-file and Vite-config checks, list which of th
      });
 
      it("renders the home page", async () => {
-       // Use the /twd skill to write actual test content
+       // Use the twd skill to write actual test content
      });
    });
    ```
 
-   > **Rules for this scaffold**: Only include `Sinon.restore()` if a third-party module was configured (`references/third-party.md`). Only include client store reset if a client state library was configured. Only include the server-state cache reset (e.g. `queryClient.clear()`) if a server-state cache was configured AND the user provided a path or accepted scaffolding (sub-step 5). The `it` blocks must be empty with a comment pointing to the `/twd` skill. Import only what the scaffold uses — `userEvent`, `screenDom` and `expect` would be unused and fail `no-unused-vars`; the `/twd` skill adds them with the first real test. If the user specified a different test location, use that instead of `src/twd-tests/`.
+   > **Rules for this scaffold**: Only include `Sinon.restore()` if a third-party module was configured (`references/third-party.md`). Only include client store reset if a client state library was configured. Only include the server-state cache reset (e.g. `queryClient.clear()`) if a server-state cache was configured AND the user provided a path or accepted scaffolding (sub-step 5). The `it` blocks must be empty with a comment pointing to the `twd` skill. Import only what the scaffold uses — `userEvent`, `screenDom` and `expect` would be unused and fail `no-unused-vars`; the `twd` skill adds them with the first real test. If the user specified a different test location, use that instead of `src/twd-tests/`.
 
 11. **Verify the wiring.** Lint the scaffold once — `npx twd-lint src/twd-tests` (or the test folder used) exits `0`. When `TYPECHECK_COMMAND` is not `none`, run it once too. The twd agent depends on it before every first run, so a command that fails on the project's own config (e.g. TS5101, a deprecated `baseUrl` under TypeScript 6) must surface now: report the error and the fix, and do not change the tsconfig without asking. Then probe the app URL once:
 
