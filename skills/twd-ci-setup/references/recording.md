@@ -117,7 +117,7 @@ Outputs: `clip-count`, `dir`, `artifact-url`.
 - **`clip-count: 0` is a success, not a failure.** A branch that changed no tests
   has nothing to record. Check the count before commenting, as the template does.
 - **`changed-since` and `tests` are mutually exclusive.** Passing both fails the
-  action with an explicit error rather than silently recording more than asked.
+  action with an explicit error rather than recording more tests than asked.
 - **`install-ffmpeg` is Linux-only.** On any other runner it warns and skips, and
   installing ffmpeg 8+ becomes the caller's job. `mp4` needs 8 or newer because
   Puppeteer passes `-movflags hybrid_fragmented`; ubuntu-24.04's own package is
