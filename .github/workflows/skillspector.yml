@@ -22,8 +22,20 @@ jobs:
         run: pip install "git+https://github.com/NVIDIA/skillspector.git@v2.12.0"
 
       # Catalogs scan the whole plugin root, not each skill, so this does too.
+      # SkillSpector exits 1 when the score is over 50; the next step decides
+      # instead, so this one fails only if no report was written.
       - name: Scan the plugin root
-        run: skillspector scan . --no-llm --format json -o "$RUNNER_TEMP/skillspector.json"
+        run: |
+          skillspector scan . --no-llm --format json -o "$RUNNER_TEMP/skillspector.json" \
+            || test -s "$RUNNER_TEMP/skillspector.json"
+
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: skillspector-report
+          path: ${{ runner.temp }}/skillspector.json
+          if-no-files-found: ignore
 
       # Any HIGH or CRITICAL finding fails the job, with an annotation on the
       # line: fix or reword it. The total score only warns: it grows with every
