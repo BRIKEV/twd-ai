@@ -33,7 +33,7 @@ If it is absent, say so and stop. Do not add it without the user's go-ahead.
 
 ### 2. The test file pattern must match `.tsx`
 
-Component tests are `.tsx`. The `twd()` plugin's default `testFilePattern` is `'/**/*.twd.test.ts'`, which matches `.ts` ONLY. A `.tsx` file is skipped **silently**: no error, no warning, and the test never appears in the sidebar.
+Component tests are `.tsx`. The `twd()` plugin's default `testFilePattern` is `'/**/*.twd.test.ts'`, which matches `.ts` ONLY. A `.tsx` file is skipped **silently**: nothing is logged and the test never appears in the sidebar.
 
 Check `vite.config.ts` before writing a `.tsx` test. It must have:
 

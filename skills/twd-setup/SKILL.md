@@ -137,7 +137,7 @@ After confirming batch 1, use `AskUserQuestion` for each of these that requires 
 
 Create the `.agents/` directory if it doesn't exist, then write `.agents/twd-patterns.md` with the following sections. **Only include sections that are relevant** — omit sections that don't apply.
 
-Before writing `.agents/twd-patterns.md`, run `git check-ignore -q -- .agents/twd-patterns.md`. Exit 0 means that path is gitignored: warn the user the patterns file will not be committed, so another clone will not see it. Do not change `.gitignore` unless they ask. Exit 1 means it is not ignored. Any other exit (for example, not a git repository) — skip the warning.
+Before writing `.agents/twd-patterns.md`, run `git check-ignore -q -- .agents/twd-patterns.md`. Exit 0 means that path is gitignored: warn the user the patterns file will not be committed, so another clone will not see it. Do not change `.gitignore` unless they ask. Exit 1 means it is not ignored. Any other exit (for example, not a git repository) means the check could not run: go on with the setup.
 
 ````markdown
 # TWD Project Patterns
