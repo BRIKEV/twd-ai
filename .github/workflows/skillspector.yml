@@ -22,11 +22,15 @@ jobs:
         run: pip install "git+https://github.com/NVIDIA/skillspector.git@v2.12.0"
 
       # Catalogs scan the whole plugin root, not each skill, so this does too.
+      # It scans the tracked files only, as a catalog installs them: `.git/`
+      # from the checkout would add findings no user ever gets.
       # SkillSpector exits 1 when the score is over 50; the next step decides
       # instead, so this one fails only if no report was written.
       - name: Scan the plugin root
         run: |
-          skillspector scan . --no-llm --format json -o "$RUNNER_TEMP/skillspector.json" \
+          mkdir "$RUNNER_TEMP/plugin"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/plugin"
+          skillspector scan "$RUNNER_TEMP/plugin" --no-llm --format json -o "$RUNNER_TEMP/skillspector.json" \
             || test -s "$RUNNER_TEMP/skillspector.json"
 
       - name: Upload the report
