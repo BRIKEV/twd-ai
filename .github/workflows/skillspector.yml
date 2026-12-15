@@ -1,0 +1,57 @@
+name: SkillSpector
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # Same version and mode (static, no API key) as the aitmpl.com catalog
+      # (davila7/claude-code-templates), so a score here is the score a listing
+      # PR there gets. Bump it deliberately.
+      - name: Install SkillSpector
+        run: pip install "git+https://github.com/NVIDIA/skillspector.git@v2.12.0"
+
+      # Catalogs scan the whole plugin root, not each skill, so this does too.
+      - name: Scan the plugin root
+        run: skillspector scan . --no-llm --format json -o "$RUNNER_TEMP/skillspector.json"
+
+      # Any HIGH or CRITICAL finding fails the job, with an annotation on the
+      # line: fix or reword it. The total score only warns: it grows with every
+      # `npx` mention, so failing on it would block on noise. Catalogs block a
+      # listing at 50.
+      - name: Check findings
+        run: |
+          python3 - <<'EOF'
+          import collections, json, os
+
+          report = json.load(open(os.path.join(os.environ['RUNNER_TEMP'], 'skillspector.json')))
+          risk = report['risk_assessment']
+          issues = report['issues']
+          blocking = [i for i in issues if i['severity'] in ('HIGH', 'CRITICAL')]
+
+          counts = collections.Counter((i['severity'], i['id']) for i in issues)
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+              summary.write(f"## SkillSpector: {risk['score']}/100 ({risk['severity']})\n\n")
+              summary.write("| Severity | Rule | Count |\n|---|---|---|\n")
+              for (severity, rule), n in counts.most_common():
+                  summary.write(f"| {severity} | {rule} | {n} |\n")
+
+          for i in blocking:
+              loc = i['location']
+              print(f"::error file={loc['file']},line={loc['start_line']}::"
+                    f"{i['id']} {i['pattern']}: \"{i['finding']}\". {i['remediation']}")
+          if risk['score'] >= 45:
+              print(f"::warning::SkillSpector risk score {risk['score']}/100. Plugin catalogs block a listing at 50.")
+          print(f"score {risk['score']}/100, {len(issues)} findings, {len(blocking)} HIGH or CRITICAL")
+          raise SystemExit(1 if blocking else 0)
+          EOF
