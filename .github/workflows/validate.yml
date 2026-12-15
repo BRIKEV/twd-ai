@@ -64,7 +64,7 @@ jobs:
             esac
           done
           old='twd:(ci-)?setup([^a-z-]|$)|skills/(ci-)?setup([^a-z-]|$)|`(ci-)?setup`'
-          if git grep -nE "$old" -- . ':!specs' ':!.github/workflows/validate.yml'; then
+          if git grep -nE "$old" -- . ':!.github/workflows/validate.yml'; then
             echo "::error::found references to the old skill names above"
             status=1
           fi
