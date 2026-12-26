@@ -76,6 +76,10 @@ The last full runs, to compare a skill edit or another model against: judge
 `claude-sonnet-5-5`, three runs per arm, plugin 2.0.0, 2026-12-01, Node from
 `/usr/local/bin`. Each cell is WITH / Δ.
 
+These runs predate `webServer`: `ci-setup-coverage` is not in the table, and
+`setup-vite-react-query`, `ci-setup-recording` and `twd-run-loop` have new
+graders since. Run the full mode again before comparing those four.
+
 | Case | Opus 5.5 | Sonnet 5.5 | Haiku 5.5 |
 |---|---|---|---|
 | `ci-setup-recording` | 1.00 / +0.64 | 1.00 / +0.91 | 0.97 / +0.85 |
