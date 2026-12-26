@@ -66,7 +66,9 @@ Read these files to pre-fill answers (read all in parallel):
    These libraries cache fetched data at the module level. Because `twd.visit(...)` is an SPA navigation (no page reload), the cache survives across tests and the **second** test against a fetching page will short-circuit on cached data instead of calling `fetch` — meaning TWD mocks never match and tests fail with misleading "rule not executed" errors. Step 2 Batch 2 asks the user how to reset whichever cache is in use.
 
 8. **Check if `.agents/twd-patterns.md` already exists** — offer to update vs overwrite. When updating, add any missing Project Configuration lines (App URL, Dev command, Default branch, Type-check command, Closing run).
-9. **Dev command** — read it from the `package.json` scripts, never assume it. Start from the script that runs the dev server: `dev`, or `start` when there is no `dev`. Then look for a companion service the app needs before it renders: a `serve`, `serve:dev`, `mock*` or `api*` script, or anything invoking `json-server`. If one exists and a script starts both (typically `serve:dev`), the dev command is `npm run serve:dev`; if none starts both, it is `npm run serve & npm run dev`. twd-cli runs this command itself (`webServer` in Step 4), so it has to start everything the app needs and keep running. Do not add production mode here: `twd-ci-setup` sets it for CI only.
+9. **Dev command** — the `package.json` script that starts the frontend dev server: `dev`, or `start` when there is no `dev`. Read it, never assume it. twd-cli runs this command itself (`webServer` in Step 4).
+
+   **Frontend only.** TWD tests mock every request, so the app runs isolated from any backend. Ignore `serve`, `api*` or `mock*` scripts, `json-server`, and any script that starts one of them next to the frontend (`serve:dev`). If `dev` itself starts a backend too, use the script or command inside it that runs only the frontend (`vite`). Do not add production mode here: `twd-ci-setup` sets it for CI only.
 
 10. **Default branch** — `git symbolic-ref --short refs/remotes/origin/HEAD`, strip `origin/`. Fall back to `main` when there is no remote.
 
@@ -96,7 +98,7 @@ Present auto-detected values as a summary first, then ask questions in two batch
 > - Vite base path: `/`
 > - Dev server port: `5173`
 > - Entry point: `src/main.tsx`
-> - Dev command: `npm run serve:dev`
+> - Dev command: `npm run dev`
 > - Type-check command: `npx tsc --noEmit -p tsconfig.app.json`
 > - Test lint: twd-lint ESLint plugin (`eslint.config.js`)
 > - App URL: `http://localhost:5173`

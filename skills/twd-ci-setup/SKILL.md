@@ -34,9 +34,7 @@ Read these files in parallel to understand the current setup:
 6. **Glob `contracts/**/*.json` AND `**/openapi*.{json,yaml}`** — check for OpenAPI specs (used in Step 2.5)
 7. **Glob `.env`, `.env.example`, `.env.*`** and grep `src/` for `import.meta.env.VITE_[A-Z_]*` — collect the
    environment variables the app reads at runtime, and note which file reads each one (used in Step 2.7)
-8. **`package.json` scripts, second pass** — look for a companion service the app needs before it can render:
-   a `serve`, `serve:dev`, `mock*` or `api*` script, or anything invoking `json-server`. Note which
-   script starts it together with the dev server, if any (used in Steps 2.7 and 4)
+8. **Dev command** — the `package.json` script that starts the frontend dev server: `dev`, or `start` (used in Step 4)
 9. **Glob `**/*.twd.test.{ts,tsx,js,jsx}`** (outside `node_modules`) — are there TWD tests yet (used in Steps 2.6 and 7)
 10. **Test lint** — a `lint:twd` script, or `twd-lint` imported in `eslint.config.*`, and whether a workflow from
    item 5 already runs `eslint` (used in Step 7)
@@ -137,10 +135,9 @@ If they still want it in the test workflow after that, do as they ask.
 
 ## Step 2.7: Confirm the Runtime Environment
 
-Use the environment variables found in Step 1 (item 7) and the companion service
-found in Step 1 (item 8).
+Use the environment variables found in Step 1 (item 7).
 
-Starting the app with neither is the most common way this skill produces a
+Starting the app without them is the most common way this skill produces a
 green setup and a broken app. twd-cli waits for `url` to answer, which only
 proves that something is on the port — a module that threw at import time still
 serves a page. The failure
@@ -169,17 +166,15 @@ Write a comment above the `env:` block saying why the placeholders exist. The
 next person to read the workflow will otherwise take them for real credentials
 and "fix" them.
 
-### If a companion service was found:
-
-> `package.json` has a `serve` script (json-server on port 3001). The app fetches
-> on load, so it has to be up with the dev server.
->
-> I'll have `webServer` in `twd.config.json` start both, so every run gets them:
-> yours, the agent's and CI's.
-
-### If neither was found:
+### If none were found:
 
 Skip this step silently.
+
+### No backend in CI
+
+The workflows run the frontend only. TWD tests mock every request, so do not start
+a `serve` script, `json-server` or an API, even when the project has one. A test
+that needs it is missing a mock: report it.
 
 ## Step 3: Install Packages
 
@@ -209,7 +204,7 @@ Run each install command only after the user confirms.
 
 `twd-setup` creates this file with `url`, `webServer` and `coverage`. Read it, show it to the user, and merge only what CI needs — preserve `url` and every other key already there.
 
-- **`webServer`:** `{ "command": "<dev command>" }`, only if the key is missing. Read the command from `package.json`: the script that runs the dev server (`dev`, or `start`), or the one that also starts the companion service from Step 1 item 8 (typically `serve:dev`). With a companion service and no script that starts both, use `npm run serve & npm run dev`. twd-cli starts it when nothing answers at `url`, in both workflows and on any machine, so CI needs no script of its own.
+- **`webServer`:** `{ "command": "<dev command>" }`, only if the key is missing. Read the command from `package.json`: the script that starts the frontend (`dev`, or `start`), never one that also starts a backend (`serve:dev`). twd-cli starts it when nothing answers at `url`, in both workflows and on any machine, so CI needs no script of its own.
 
 - **Coverage requested:** set `"coverage": true`.
 - **Coverage not requested:** leave `coverage` as it is.
@@ -349,7 +344,7 @@ jobs:
           NODE_ENV: production
 ```
 
-There is no step for the dev server or the mock API: twd-cli starts `webServer.command`, waits for `url` and fails with the server's last output lines if it never answers.
+There is no step for the dev server: twd-cli starts `webServer.command`, waits for `url` and fails with the server's last output lines if it never answers.
 
 #### `NODE_ENV: production`
 

@@ -41,7 +41,7 @@ What it does:
 - Auto-detects framework, Vite config, entry point, CSS libraries
 - Asks about auth middleware, third-party modules, API folder structure
 - Generates `.agents/twd-patterns.md` with project-specific patterns
-- Installs `twd-js` and `twd-cli`, writes a `test:ci` script and `twd.config.json`, with the project's own dev command in `webServer`
+- Installs `twd-js` and `twd-cli`, writes a `test:ci` script and `twd.config.json`, with the project's own frontend dev script in `webServer`
 - Adds `twd-lint`: as an ESLint plugin when the project has an ESLint flat config, otherwise as a `lint:twd` script
 - Wires the `twd()` Vite plugin (or a dev-only `initTWD` block for non-Vite projects), with the sidebar's search box and speed selector on
 - Runs the suite once to confirm the wiring
@@ -54,7 +54,7 @@ What it does:
 - Detects your project setup (framework, Vite config, existing workflows)
 - Installs `twd-cli` if `twd-setup` has not already
 - Optionally sets up code coverage with `vite-plugin-istanbul` + `nyc` (requires Vite)
-- Has `twd-cli` start the app from `webServer`, mock API included, so no workflow has a step for it
+- Has `twd-cli` start the frontend from `webServer`, so no workflow has a step for it. No backend or `json-server` runs: the tests mock every request
 - On Vite, sets production mode in CI, which roughly halves the run, unless the project has React Testing Library tests, which need React's development build. Coverage stays on there, and `vite build` stays uninstrumented
 - Generates `.github/workflows/twd-tests.yml`, which lints the TWD tests before the browser run
 - Optionally generates `.github/workflows/twd-record.yml` — label a PR `record` and get one video per test the branch added
@@ -82,8 +82,8 @@ The skills are checked with Claude Code's [plugin evals](https://code.claude.com
 
 | Scenario | Skill | Verified |
 |---|---|---|
-| Vite + React app with TanStack Query and ESLint | `twd-setup` | `twd()` Vite plugin, `removeMockServiceWorker()` with `mock-sw.js` committed, search and speed selector on, `twd.config.json` starting the detected dev command, `test:ci`, twd-lint in the ESLint config, query cache reset in `twd-patterns.md` |
-| App with a mock API and a required env var | `twd-ci-setup` | Test workflow on the `twd-cli` action, a separate label-triggered recording workflow, both starting the same app and mock API from `webServer` |
+| Vite + React app with TanStack Query and ESLint | `twd-setup` | `twd()` Vite plugin, `removeMockServiceWorker()` with `mock-sw.js` committed, search and speed selector on, `twd.config.json` starting the frontend and not the project's backend, `test:ci`, twd-lint in the ESLint config, query cache reset in `twd-patterns.md` |
+| App with a json-server backend and a required env var | `twd-ci-setup` | Test workflow on the `twd-cli` action, a separate label-triggered recording workflow, both running the frontend only, isolated from the backend |
 | React app with a Testing Library component test, coverage requested | `twd-ci-setup` | istanbul wired, `test:ci` with coverage on, `webServer` added with the dev command, a workflow out of production mode that reports coverage |
 | Page flow tests | `twd` | Runner imports, mocks before visit, every async call awaited, payload asserted on the request, type-checked and linted |
 | Component test with Testing Library | `twd` | Rendered into an isolated host, cleaned up between tests, network mocked rather than project code stubbed |

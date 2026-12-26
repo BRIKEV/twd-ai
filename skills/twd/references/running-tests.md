@@ -24,8 +24,11 @@ bring up, no tab, no focus, nothing for the user to watch.
 So run twd-cli directly. Do not start a server in the background, probe the URL
 or ask the user to start anything. If `webServer` is missing, add it: the dev
 command from `twd-patterns.md`, otherwise the `package.json` script that starts
-the app and any mock API it needs (`serve:dev`, `dev`, `start`). An existing
-`webServer` stays as it is.
+the frontend (`dev`, or `start`). An existing `webServer` stays as it is.
+
+No backend is needed, not even a `json-server`: the tests mock every request. A
+test that fails because a real API is down is missing a mock. Add the mock, do
+not start the API.
 
 A server that cannot start makes the run `interrupted` before any test, and
 `error.diagnostic` has the last lines of its output. Fix the command or the

@@ -2,7 +2,7 @@
 
 Read by `twd-ci-setup` Step 7 only when the user picks **Custom setup** (Option B) instead of the `BRIKEV/twd-cli` action. The action does the Puppeteer cache, the Chrome install, the job summary and the report upload for you; here each is a step of its own.
 
-Pick the template, then apply the same customizations as Option A: the lint step, `NODE_ENV: production` only when Option A keeps it, and the `env:` block from Step 2.7 on the "Run TWD tests" step. No step starts the dev server or the mock API: twd-cli runs `webServer` from `twd.config.json`.
+Pick the template, then apply the same customizations as Option A: the lint step, `NODE_ENV: production` only when Option A keeps it, and the `env:` block from Step 2.7 on the "Run TWD tests" step. No step starts the dev server: twd-cli runs `webServer` from `twd.config.json`.
 
 Use these if you need full control over each step or aren't using GitHub Actions.
 

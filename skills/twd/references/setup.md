@@ -104,8 +104,9 @@ selector, on here for whoever reviews the tests), `serviceWorker` (default
 
 `url` is the app URL including any base path. `webServer.command` is how twd-cli
 starts the app when `url` does not answer. Read it from `package.json`: the
-script that starts the dev server (`dev`, or `start`), or the one that also
-starts the mock API the app needs (`serve:dev`). `coverage` stays `false` until CI
+script that starts the frontend dev server (`dev`, or `start`). Never one that
+also starts a backend or `json-server` (`serve:dev`): the tests mock every
+request. `coverage` stays `false` until CI
 coverage is set up. If the file exists, merge rather than overwrite.
 
 ## Step 5: Ignore the report folder
