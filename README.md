@@ -2,7 +2,7 @@
 
 Skills that let an AI coding agent write, run, and fix deterministic in-browser tests for SPAs with [TWD (Test While Developing)](https://github.com/BRIKEV/twd). They follow the open [Agent Skills](https://agentskills.io) format, so the same three skills work in Claude Code, Cursor, Codex, GitHub Copilot and any other agent that reads it.
 
-TWD tests run inside the app's own dev server — your real app and component tree, with APIs mocked by a service worker. The agent runs them headlessly with `twd-cli`, so nothing needs a human watching a tab. This makes TWD **complementary to E2E tools like Playwright or Cypress**, not a replacement: use TWD for fast, deterministic component and page-level tests during development; use Playwright/Cypress for full end-to-end flows across real network requests and browsers.
+TWD tests run inside the app's own dev server — your real app and component tree, with APIs mocked by a service worker. The agent runs them headlessly with `twd-cli`, which starts the app itself, so nothing needs a dev server up or a human watching a tab. This makes TWD **complementary to E2E tools like Playwright or Cypress**, not a replacement: use TWD for fast, deterministic component and page-level tests during development; use Playwright/Cypress for full end-to-end flows across real network requests and browsers.
 
 ## Installation
 
@@ -41,10 +41,10 @@ What it does:
 - Auto-detects framework, Vite config, entry point, CSS libraries
 - Asks about auth middleware, third-party modules, API folder structure
 - Generates `.agents/twd-patterns.md` with project-specific patterns
-- Installs `twd-js` and `twd-cli`, writes `twd.config.json` and a `test:ci` script
+- Installs `twd-js` and `twd-cli`, writes a `test:ci` script and `twd.config.json`, with the project's own dev command in `webServer`
 - Adds `twd-lint`: as an ESLint plugin when the project has an ESLint flat config, otherwise as a `lint:twd` script
-- Wires the `twd()` Vite plugin (or a dev-only `initTWD` block for non-Vite projects)
-- Runs the suite once against your dev server to confirm the wiring
+- Wires the `twd()` Vite plugin (or a dev-only `initTWD` block for non-Vite projects), with the sidebar's search box and speed selector on
+- Runs the suite once to confirm the wiring
 
 ### `twd-ci-setup`
 
@@ -54,10 +54,11 @@ What it does:
 - Detects your project setup (framework, Vite config, existing workflows)
 - Installs `twd-cli` if `twd-setup` has not already
 - Optionally sets up code coverage with `vite-plugin-istanbul` + `nyc` (requires Vite)
-- On Vite, starts the CI dev server in production mode (`dev:ci`), which roughly halves the run. Coverage stays on there, and `vite build` stays uninstrumented
-- Generates `.github/workflows/twd-tests.yml`, which lints the TWD tests before any server starts
+- Has `twd-cli` start the app from `webServer`, mock API included, so no workflow has a step for it
+- On Vite, sets production mode in CI, which roughly halves the run, unless the project has React Testing Library tests, which need React's development build. Coverage stays on there, and `vite build` stays uninstrumented
+- Generates `.github/workflows/twd-tests.yml`, which lints the TWD tests before the browser run
 - Optionally generates `.github/workflows/twd-record.yml` — label a PR `record` and get one video per test the branch added
-- Wires the environment variables and mock-API steps the app needs into **both** workflows — a recording has to start the same app the tests do
+- Wires the environment variables the app needs into **both** workflows — a recording has to start the same app the tests do
 
 ### `twd`
 
@@ -72,7 +73,7 @@ The agent follows a 5-phase workflow:
 1. **Detect** — checks project state and reads `.agents/twd-patterns.md`
 2. **Setup** — installs TWD if needed (packages, service worker, entry point)
 3. **Write** — analyzes your app and writes flow-based tests, plus Testing Library `render()` component tests when a component itself is the subject, then type-checks and lints them (`npx twd-lint --fix`) before the first browser run
-4. **Run & Fix** — probes the dev server, runs tests headlessly via twd-cli, isolates failures with `--test`, fixes them, closes with a full-suite run
+4. **Run & Fix** — runs tests headlessly via twd-cli, which starts the app when it is not running, isolates failures with `--test`, fixes them, closes with a full-suite run
 5. **Report** — summarizes coverage and results
 
 ## Tested Scenarios
@@ -81,12 +82,13 @@ The skills are checked with Claude Code's [plugin evals](https://code.claude.com
 
 | Scenario | Skill | Verified |
 |---|---|---|
-| Vite + React app with TanStack Query and ESLint | `twd-setup` | `twd()` Vite plugin, `removeMockServiceWorker()` with `mock-sw.js` committed, `twd.config.json`, `test:ci`, twd-lint in the ESLint config, query cache reset in `twd-patterns.md` |
-| App with a mock API and a required env var | `twd-ci-setup` | Test workflow on the `twd-cli` action, a separate label-triggered recording workflow, both starting the same app |
+| Vite + React app with TanStack Query and ESLint | `twd-setup` | `twd()` Vite plugin, `removeMockServiceWorker()` with `mock-sw.js` committed, search and speed selector on, `twd.config.json` starting the detected dev command, `test:ci`, twd-lint in the ESLint config, query cache reset in `twd-patterns.md` |
+| App with a mock API and a required env var | `twd-ci-setup` | Test workflow on the `twd-cli` action, a separate label-triggered recording workflow, both starting the same app and mock API from `webServer` |
+| React app with a Testing Library component test, coverage requested | `twd-ci-setup` | istanbul wired, `test:ci` with coverage on, `webServer` added with the dev command, a workflow out of production mode that reports coverage |
 | Page flow tests | `twd` | Runner imports, mocks before visit, every async call awaited, payload asserted on the request, type-checked and linted |
 | Component test with Testing Library | `twd` | Rendered into an isolated host, cleaned up between tests, network mocked rather than project code stubbed |
 | A page around a third-party component (camera scanner) | `twd` | The component replaced with `twd.mockComponent()`, its callbacks driven by the fake, the page's own code untouched |
-| A failing suite to get green | `twd` | A filtered `--test` run before the full one, `run.json` read, the test fixed rather than the app |
+| A failing suite to get green | `twd` | `webServer` added so twd-cli starts the app, a filtered `--test` run before the full one, `run.json` read, the test fixed rather than the app |
 | Fixing a hand-written test | `twd` | twd-lint run and every report fixed |
 | A unit-test request in a project with TWD | `twd` | The skill stays out of it: unit tests are left to the project's own runner |
 

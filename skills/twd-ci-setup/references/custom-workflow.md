@@ -2,7 +2,7 @@
 
 Read by `twd-ci-setup` Step 7 only when the user picks **Custom setup** (Option B) instead of the `BRIKEV/twd-cli` action. The action does the Puppeteer cache, the Chrome install, the job summary and the report upload for you; here each is a step of its own.
 
-Pick the template, then apply the same customizations as Option A: port and base path in `wait-on`, `dev:ci` when Step 6 added it, and the service steps and `env:` block from Step 2.7.
+Pick the template, then apply the same customizations as Option A: the lint step, `NODE_ENV: production` only when Option A keeps it, and the `env:` block from Step 2.7 on the "Run TWD tests" step. No step starts the dev server or the mock API: twd-cli runs `webServer` from `twd.config.json`.
 
 Use these if you need full control over each step or aren't using GitHub Actions.
 
@@ -41,11 +41,6 @@ jobs:
       - name: Install mock service worker
         run: npx twd-js init public --save
 
-      - name: Start Vite dev server
-        run: |
-          nohup npm run dev:ci > vite.log 2>&1 &
-          npx wait-on http://localhost:5173
-
       - name: Cache Puppeteer browsers
         uses: actions/cache@v4
         with:
@@ -57,8 +52,11 @@ jobs:
       - name: Install Chrome for Puppeteer
         run: npx puppeteer browsers install chrome
 
+      # Starts the app from webServer in twd.config.json, and stops it afterwards.
       - name: Run TWD tests
         run: npx twd-cli run
+        env:
+          NODE_ENV: production
 ```
 
 ## Workflow with Coverage
@@ -96,11 +94,6 @@ jobs:
       - name: Install mock service worker
         run: npx twd-js init public --save
 
-      - name: Start Vite dev server
-        run: |
-          nohup npm run dev:ci > vite.log 2>&1 &
-          npx wait-on http://localhost:5173
-
       - name: Cache Puppeteer browsers
         uses: actions/cache@v4
         with:
@@ -112,8 +105,11 @@ jobs:
       - name: Install Chrome for Puppeteer
         run: npx puppeteer browsers install chrome
 
+      # Starts the app from webServer in twd.config.json, and stops it afterwards.
       - name: Run TWD tests
         run: npx twd-cli run
+        env:
+          NODE_ENV: production
 
       - name: Display coverage
         run: |
@@ -122,8 +118,7 @@ jobs:
 
 ## Customization Notes
 
-- **Custom port**: Replace `5173` in `wait-on` URL with your project's port
-- **Custom base path**: Append the base path to the `wait-on` URL (e.g., `http://localhost:5173/my-app/`)
+- **Port, base path, server command**: `url` and `webServer` in `twd.config.json`, not the workflow
 - **Node version**: Adjust `node-version` to match your project
 - **Package manager**: Replace `npm ci` / `npm run` with `yarn install --frozen-lockfile` / `yarn` or `pnpm install --frozen-lockfile` / `pnpm` if applicable
 - **Coverage upload**: Add Codecov or Coveralls action after the coverage step if desired

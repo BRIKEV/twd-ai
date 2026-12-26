@@ -20,8 +20,8 @@ This file has the whole flow, including the GitHub Action workflow template. Thr
 Read these files in parallel to understand the current setup:
 
 1. **`package.json`** — detect:
-   - Existing scripts (`dev`, `test:ci`, `dev:ci`, `lint:twd`, `collect:coverage:*`)
-   - Installed packages (`twd-cli`, `twd-lint`, `vite-plugin-istanbul`, `nyc`, `vite`)
+   - Existing scripts (`dev`, `start`, `test:ci`, `lint:twd`, `collect:coverage:*`)
+   - Installed packages (`twd-cli`, `twd-lint`, `vite-plugin-istanbul`, `nyc`, `vite`, `@testing-library/react`)
    - Dev server port from scripts if present
 2. **`vite.config.ts`** (or `.js`, `.mjs`) — detect:
    - Whether Vite is in use (required for coverage)
@@ -29,14 +29,14 @@ Read these files in parallel to understand the current setup:
    - `server.port` and `base` path
 3. **`.agents/twd-patterns.md`** — detect:
    - Framework, port, base path from existing config
-4. **`twd.config.json`** — check if it already exists
+4. **`twd.config.json`** — check if it already exists, and which command `webServer` runs
 5. **Glob `.github/workflows/*.yml` AND `.github/workflows/*.yaml`** — check for existing workflows (GitHub Actions supports both extensions)
 6. **Glob `contracts/**/*.json` AND `**/openapi*.{json,yaml}`** — check for OpenAPI specs (used in Step 2.5)
 7. **Glob `.env`, `.env.example`, `.env.*`** and grep `src/` for `import.meta.env.VITE_[A-Z_]*` — collect the
    environment variables the app reads at runtime, and note which file reads each one (used in Step 2.7)
 8. **`package.json` scripts, second pass** — look for a companion service the app needs before it can render:
-   a `serve`, `serve:dev`, `mock*` or `api*` script, or anything invoking `json-server`. Note its port, and a
-   health URL if one is obvious (used in Step 2.7)
+   a `serve`, `serve:dev`, `mock*` or `api*` script, or anything invoking `json-server`. Note which
+   script starts it together with the dev server, if any (used in Steps 2.7 and 4)
 9. **Glob `**/*.twd.test.{ts,tsx,js,jsx}`** (outside `node_modules`) — are there TWD tests yet (used in Steps 2.6 and 7)
 10. **Test lint** — a `lint:twd` script, or `twd-lint` imported in `eslint.config.*`, and whether a workflow from
    item 5 already runs `eslint` (used in Step 7)
@@ -91,7 +91,7 @@ Skip this step silently.
 ### Sensible defaults when "Yes":
 
 - **`baseUrl`** — twd-cli matches it as a plain prefix of each mock's `url`, exactly as the test wrote it. Resolve what the mock URLs really are: read the `url:` of the `mockRequest` calls, and follow a constant (`url: USERS_URL`) to where it is defined. Take the part before the spec's paths: `/api` for `/api/users`, `http://localhost:4000/api` for `http://localhost:4000/api/users` — a path-only prefix never matches an absolute URL. No mocks under any prefix → `"/"`.
-- **Check it matched.** If the dev server is up, run `npm run test:ci` once and read the contract line: `Mocks validated: 0` with every mock skipped as `No matching path in any spec` means `baseUrl` is wrong, even though the run prints `All mocks match`. Fix it before writing the workflow.
+- **Check it matched.** Run `npm run test:ci` once (it starts the app) and read the contract line: `Mocks validated: 0` with every mock skipped as `No matching path in any spec` means `baseUrl` is wrong, even though the run prints `All mocks match`. Fix it before writing the workflow.
 - **`mode`** — `"error"` (strict by default; user can switch to `"warn"` later).
 - **`strict`** — `true` (rejects unexpected properties).
 
@@ -130,7 +130,7 @@ If they still want it in the test workflow after that, do as they ask.
 
 ### Requirements to state when "Yes"
 
-- **Pin the `record` action to a tag or commit SHA.** The action fetches its own pinned CLI, so nothing extra needs installing.
+- **Pin the `record` action to a tag or commit SHA.** The action fetches its own pinned CLI, so nothing extra needs installing. It starts the app from `webServer` in `twd.config.json`, like the test workflow.
 - **A Linux runner**, because the bundled ffmpeg build is Linux-only.
 - **A `record` label** on the repository. The workflow does nothing until a label
   of that name exists and is applied, so tell the user to create it.
@@ -140,9 +140,10 @@ If they still want it in the test workflow after that, do as they ask.
 Use the environment variables found in Step 1 (item 7) and the companion service
 found in Step 1 (item 8).
 
-Starting the dev server with neither is the most common way this skill produces a
-green setup and a broken app. `wait-on` only proves that something answered on
-the port — a module that threw at import time still serves a page. The failure
+Starting the app with neither is the most common way this skill produces a
+green setup and a broken app. twd-cli waits for `url` to answer, which only
+proves that something is on the port — a module that threw at import time still
+serves a page. The failure
 surfaces later, as a test that cannot find its elements, or as a recording of an
 error screen.
 
@@ -171,10 +172,10 @@ and "fix" them.
 ### If a companion service was found:
 
 > `package.json` has a `serve` script (json-server on port 3001). The app fetches
-> on load, so the dev server needs it running first.
+> on load, so it has to be up with the dev server.
 >
-> I'll start it before Vite in every workflow I generate, each with its own
-> `wait-on`.
+> I'll have `webServer` in `twd.config.json` start both, so every run gets them:
+> yours, the agent's and CI's.
 
 ### If neither was found:
 
@@ -206,7 +207,9 @@ Run each install command only after the user confirms.
 
 ## Step 4: Update `twd.config.json`
 
-`twd-setup` creates this file with `url` and `coverage`. Read it, show it to the user, and merge only what CI needs — preserve `url` and every other key already there.
+`twd-setup` creates this file with `url`, `webServer` and `coverage`. Read it, show it to the user, and merge only what CI needs — preserve `url` and every other key already there.
+
+- **`webServer`:** `{ "command": "<dev command>" }`, only if the key is missing. Read the command from `package.json`: the script that runs the dev server (`dev`, or `start`), or the one that also starts the companion service from Step 1 item 8 (typically `serve:dev`). With a companion service and no script that starts both, use `npm run serve & npm run dev`. twd-cli starts it when nothing answers at `url`, in both workflows and on any machine, so CI needs no script of its own.
 
 - **Coverage requested:** set `"coverage": true`.
 - **Coverage not requested:** leave `coverage` as it is.
@@ -217,6 +220,7 @@ Example after a merge with coverage and one spec at `contracts/todos-3.0.json`:
 ```json
 {
   "url": "http://localhost:5173",
+  "webServer": { "command": "npm run dev" },
   "coverage": true,
   "contracts": [
     {
@@ -231,7 +235,7 @@ Example after a merge with coverage and one spec at `contracts/todos-3.0.json`:
 
 Do not add `timeout`, `headless`, `puppeteerArgs`, `coverageDir` or `nycOutputDir` — they are twd-cli defaults.
 
-If the file does not exist (setup was skipped), create it with `url` from the detected port and base path, `coverage` per the user's choice, and the contract keys when enabled.
+If the file does not exist (setup was skipped), create it with `url` from the detected port and base path, `webServer`, `coverage` per the user's choice, and the contract keys when enabled.
 
 ## Step 5: Configure Vite (Coverage Only)
 
@@ -251,7 +255,7 @@ istanbul({
   exclude: ["node_modules", "**/*.twd.test.{ts,tsx}", "**/twd-tests/**"],
   requireEnv: !process.env.CI,
   extension: ['.ts', '.tsx'],
-  checkProd: false, // keeps coverage on under `dev:ci`, which serves in production mode
+  checkProd: false, // keeps coverage on with NODE_ENV=production, which CI sets
 }),
 ```
 
@@ -277,35 +281,22 @@ istanbul({
 }
 ```
 
-### `dev:ci` (Vite only):
-
-CI starts the dev server in production mode, and local work stays on `npm run dev` for HMR, the sidebar and the framework's dev warnings. With `NODE_ENV=production`, Vite serves the framework's production build: for React, no StrictMode double render and no dev-only checks. On a 322-test React app this cut the run from 258s to 133s, with the same coverage. The `twd()` plugin applies to `vite serve` in any mode, so the tests and the sidebar still load.
-
-```json
-{
-  "dev:ci": "NODE_ENV=production vite"
-}
-```
-
-With coverage, make it `CI=true NODE_ENV=production vite`. If `dev` passes flags (`vite --port 3000`), copy them into `dev:ci`.
-
-In this mode `import.meta.env.DEV` is `false` on `vite serve` too:
-- **TWD loaded by an `initTWD(` block behind `import.meta.env.DEV`** (Step 1 item 11): that block never runs and no tests load. Keep `dev:ci` as `CI=true vite` with coverage, leave it out without coverage, and suggest the `twd-setup` skill to move to the `twd()` plugin.
-- **App code that branches on `import.meta.env.DEV`** takes its production branch. That is the point of the mode, but a test that relied on a dev-only branch now fails. Tell the user to run `npm run dev:ci` and `npm run test:ci` once locally; do not start the server yourself.
-
 ### If coverage was requested, also add:
 
 ```json
 {
+  "test:ci": "CI=true npx twd-cli run",
   "collect:coverage:text": "npx nyc report --reporter=text --temp-dir .nyc_output",
   "collect:coverage:html": "npx nyc report --reporter=html --temp-dir .nyc_output",
   "collect:coverage:lcov": "npx nyc report --reporter=lcov --temp-dir .nyc_output"
 }
 ```
 
+`CI=true` turns the istanbul plugin on (Step 5): the dev server gets the environment of the `twd-cli run` that starts it. A dev server that was already open has no coverage, so close it first.
+
 **Rules:**
 - Do NOT overwrite existing scripts without asking
-- If `test:ci` exists with a value other than `npx twd-cli run`, or `dev:ci` already exists, show the conflict and ask. An existing `dev:ci` of `CI=true vite` only needs `NODE_ENV=production` added.
+- If `test:ci` exists with a value other than `npx twd-cli run`, show the conflict and ask. Adding `CI=true` for coverage is not a conflict
 - Add scripts to the existing `"scripts"` object — do not replace it
 
 ## Step 7: Generate GitHub Actions Workflow
@@ -351,56 +342,47 @@ jobs:
       - name: Install mock service worker
         run: npx twd-js init public --save
 
-      - name: Start dev server
-        run: |
-          nohup npm run dev:ci > /dev/null 2>&1 &
-          npx wait-on http://localhost:5173
-
+      # Starts the app from webServer in twd.config.json, and stops it afterwards.
       - name: Run TWD tests
         uses: BRIKEV/twd-cli/.github/actions/run@main
+        env:
+          NODE_ENV: production
 ```
 
-Start the server with `dev:ci` when Step 6 added it, and with `dev` otherwise.
+There is no step for the dev server or the mock API: twd-cli starts `webServer.command`, waits for `url` and fails with the server's last output lines if it never answers.
+
+#### `NODE_ENV: production`
+
+Vite serves the framework's production build with it: for React, no StrictMode double render and no dev-only checks. On a 322-test React app this cut the run from 258s to 133s, with the same coverage. The `twd()` plugin applies to `vite serve` in any mode, so the tests and the sidebar still load. It is set in the workflows only, so local runs keep the dev build.
+
+Leave it out when:
+- **the project is not on Vite;**
+- **`@testing-library/react` is in `package.json`:** React has no `act()` in its production build, so every Testing Library `render()` fails with `React.act is not a function`;
+- **TWD is loaded by an `initTWD(` block behind `import.meta.env.DEV`** (Step 1 item 11): that is `false` in this mode, so no tests load. Suggest the `twd-setup` skill to move to the `twd()` plugin.
+
+App code that branches on `import.meta.env.DEV` takes its production branch. A test that relied on a dev-only branch fails in CI and passes locally: `NODE_ENV=production npm run test:ci` reproduces it.
 
 The lint step comes from Step 1 item 10: `npm run lint:twd` when that script exists, otherwise `npx twd-lint`. Leave it out when `twd-lint` is an ESLint plugin in the project's config and a workflow already runs `eslint` — that step covers the TWD tests. Leave it out as well when Step 1 item 9 found no TWD tests, since `twd-lint` exits `2` on an empty folder, and say so in the summary.
 
-If Step 2.7 turned up environment variables or a companion service, the dev
-server step grows an `env:` block, and the service starts before it:
+If Step 2.7 turned up environment variables, they go on the same step, because the
+server gets the environment of the `twd-cli run` that starts it:
 
 ```yaml
-      - name: Start mock API
-        run: |
-          nohup npm run serve > json-server.log 2>&1 &
-          npx wait-on http://localhost:3001/api/health
-
       # Placeholders, not secrets: the suite mocks at the network layer, so these
       # are never dialled. They exist because the module that reads them throws
       # on construction when they are absent.
-      - name: Start dev server
-        run: |
-          nohup npm run dev:ci > /dev/null 2>&1 &
-          npx wait-on http://localhost:5173
+      - name: Run TWD tests
+        uses: BRIKEV/twd-cli/.github/actions/run@main
         env:
+          NODE_ENV: production
           VITE_SUPABASE_URL: http://localhost:54321
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
 ```
 
-Order matters, and each step gets its own `wait-on`. An app that fetches on load
-will otherwise render its error state before the first test runs.
-
-If coverage was requested, add `CI: true` env to the dev server step, and add the coverage step after the test step:
+If coverage was requested, add the coverage step after the test step. GitHub
+Actions already sets `CI=true`, which turns istanbul on:
 
 ```yaml
-      - name: Start dev server
-        run: |
-          nohup npm run dev:ci > /dev/null 2>&1 &
-          npx wait-on http://localhost:5173
-        env:
-          CI: true
-
-      - name: Run TWD tests
-        uses: BRIKEV/twd-cli/.github/actions/run@main
-
       - name: Display coverage
         run: npm run collect:coverage:text
 ```
@@ -415,7 +397,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      # ... checkout, setup-node, install, msw init, start dev server ...
+      # ... checkout, setup-node, install, msw init ...
 
       - name: Run TWD tests
         uses: BRIKEV/twd-cli/.github/actions/run@main
@@ -436,9 +418,7 @@ Add its job summary and report upload steps.
 
 **Customize both options:**
 - Keep or drop the "Lint TWD tests" step, and pick its command, as described under Option A
-- Set the correct port in the `wait-on` URL
-- If base path is not `/`, append it to the `wait-on` URL
-- Use `dev:ci` for the server command when Step 6 added it, `dev` otherwise
+- Port, base path and server command are not in the workflow: they are `url` and `webServer` in `twd.config.json`
 
 ## Step 7.5: Generate the Recording Workflow (Recording Only)
 
@@ -450,20 +430,18 @@ file in every case — never merge recording into `twd-tests.yml`, for the reaso
 given in Step 2.6.
 
 **Customize:**
-- The port in the `wait-on` URL, and the base path if it is not `/`
-- The dev script: the same one the test workflow starts
 - Drop the `npx twd-js init public --save` step if the project's public folder
   differs, matching whatever the test workflow uses
 
-**Mirror the test workflow's environment exactly.** Whatever service steps and
-`env:` blocks Step 7 wrote, this workflow gets the same ones — same order, same
-values, same explaining comment. If the user kept an existing `twd-tests.yml`
-instead of generating one, read that file and reproduce its service steps and
-`env:` blocks here.
+**Mirror the test workflow's environment exactly.** Both workflows start the app
+from the same `webServer`, so the only thing to repeat is the `env:` block of the
+test step: put it on the `record` step with the same values and the same
+explaining comment. If the user kept an existing `twd-tests.yml` instead of
+generating one, read that file and reproduce its `env:` blocks here.
 
 A recording runs the same app the tests run, and this is the job where a mismatch
 is hardest to notice: its output is a video, and nobody reads the log of a job
-that produced one. `wait-on` is satisfied by a served page, so a missing variable
+that produced one. twd-cli is satisfied by a served page, so a missing variable
 never fails a step — it just makes every clip a recording of an error screen.
 
 **Do not change:**
@@ -477,6 +455,10 @@ never fails a step — it just makes every clip a recording of an error screen.
   has nothing to record, which is a success, not a failure
 - `timeout-minutes`, `continue-on-error` on the comment steps, and
   `concurrency` — each one bounds a different way this can go wrong
+
+## Step 7.6: Check the Setup
+
+Run `npm run test:ci` once and read `.twd/report/run.json`. It starts the app the way CI will, so a wrong command, port or environment variable shows up here and not on the first push. If the console says `Using the server already running`, the user's own dev server was tested and not the command: say so in the summary. With coverage on, `No code coverage data found.` means istanbul was off, which is also what an already running server gives.
 
 ## Step 8: Update `.gitignore`
 
@@ -498,11 +480,12 @@ When done, summarize:
 - Whether contract validation was set up (and which specs)
 - Whether a PR recording workflow was created
 - The "Lint TWD tests" step and its command, or why it was left out. Without any twd-lint wiring, suggest the `twd-setup` skill to add it
+- The command `webServer` runs, whether the workflows run in production mode, and the outcome of the check run
 - Which environment variables were wired into the workflows, and whether they are placeholders or secrets
 - Next steps:
   - "Push to GitHub to trigger the workflow"
-  - "Run `npm run dev:ci` then `npm run test:ci` locally to check the CI setup. Keep `npm run dev` for writing tests"
+  - "`npm run test:ci` is the CI run on your machine: it starts the app when nothing is running"
   - If coverage: "Run `npm run collect:coverage:text` after that to see coverage locally"
   - If contracts: "Mock vs spec drift will appear as a PR comment after the next push; locally, check `.twd/report/summary.md` after `npm run test:ci`"
   - If recording: "Create a `record` label on the repo, then add it to a pull request to get one video per test the branch added"
-  - If environment variables were wired in: "A new variable means editing **both** workflows — the test one and the recording one. They have to start the same app"
+  - If environment variables were wired in: "A new variable means editing **both** workflows, on the test step and on the record step. They have to start the same app"

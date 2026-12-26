@@ -38,6 +38,8 @@ export default defineConfig({
       testFilePattern: '/**/*.twd.test.{ts,tsx}',
       open: true,
       position: 'left',
+      search: true,
+      pace: true,
     }),
     removeMockServiceWorker(), // build only: strips mock-sw.js from the build output
   ],
@@ -65,7 +67,7 @@ if (typeof TWD_ENABLED !== 'undefined' && TWD_ENABLED) {
   const tests = {
     './twd-tests/feature.twd.test.ts': () => import('./twd-tests/feature.twd.test'),
   };
-  initTWD(tests, { open: true, position: 'left' });
+  initTWD(tests, { open: true, position: 'left', search: true, pace: true });
 } else if (typeof TWD_ENABLED === 'undefined') {
   console.warn('[TWD] TWD_ENABLED is not defined — add the `define` option to angular.json.');
 }
@@ -86,15 +88,24 @@ Guard on `process.env.NODE_ENV === 'development'` and build `tests` from
 Under a non-root base path, pass `serviceWorkerUrl: '/BASE/mock-sw.js'`.
 
 **initTWD options:** `open` (default `true`), `position` (`"left"` | `"right"`),
-`serviceWorker` (default `true`), `serviceWorkerUrl` (default `'/mock-sw.js'`).
+`search` and `pace` (default `false`; the sidebar's filter box and speed
+selector, on here for whoever reviews the tests), `serviceWorker` (default
+`true`), `serviceWorkerUrl` (default `'/mock-sw.js'`).
 
 ## Step 4: `twd.config.json`
 
 ```json
-{ "url": "http://localhost:5173", "coverage": false }
+{
+  "url": "http://localhost:5173",
+  "webServer": { "command": "npm run dev" },
+  "coverage": false
+}
 ```
 
-`url` is the app URL including any base path. `coverage` stays `false` until CI
+`url` is the app URL including any base path. `webServer.command` is how twd-cli
+starts the app when `url` does not answer. Read it from `package.json`: the
+script that starts the dev server (`dev`, or `start`), or the one that also
+starts the mock API the app needs (`serve:dev`). `coverage` stays `false` until CI
 coverage is set up. If the file exists, merge rather than overwrite.
 
 ## Step 5: Ignore the report folder
@@ -124,10 +135,9 @@ shared mock data in `src/twd-tests/mocks/`.
 
 ## Verify Setup
 
-Probe the app URL, then run:
+twd-cli starts the app by itself:
 
 ```bash
-curl -s --max-time 3 -o /dev/null -w '%{http_code}' http://localhost:5173
 npx twd-cli run
 ```
 

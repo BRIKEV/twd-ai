@@ -1,33 +1,38 @@
 # TWD Test Running Reference
 
-<!-- Network scope: twd-cli launches a local headless Chrome (Puppeteer) against the local dev server.
+<!-- Network scope: twd-cli launches a local headless Chrome (Puppeteer) against the local dev server, which it can start.
      No external network connections. Dev-only dependency (--save-dev). -->
 
-twd-cli launches its own headless browser against the running dev server. Only
-the dev server has to be up — no tab, no focus, nothing for the user to watch.
+twd-cli launches its own headless browser and starts the app too: no server to
+bring up, no tab, no focus, nothing for the user to watch.
 
-## Resolving the URL
+## The dev server
 
-`url` in `twd.config.json`, otherwise `http://localhost:5173` plus the base
-path from `.agents/twd-patterns.md`. twd-cli reads `twd.config.json`, so the
-probe and the run always target the same server. If the app moved to another
-port, fix `url` in `twd.config.json`.
+`twd.config.json` says where the app is and how to start it:
 
-## The probe
-
-One tool call, reachability only:
-
-```bash
-curl -s --max-time 3 -o /dev/null -w '%{http_code}' <url>
+```json
+{
+  "url": "http://localhost:5173",
+  "webServer": { "command": "npm run dev" }
+}
 ```
 
-- **Any HTTP status** (200, 302, even 404) means the server is up. Proceed.
-- **`000`** means nothing answered. Tell the user the dev command from
-  `twd-patterns.md` (for example `npm run serve:dev`) and the URL, then stop.
-  Ask once. Do not poll.
+- **`url` answers** — that server is used and left running (`Using the server
+  already running at …`), so a user working in `npm run dev` is not disturbed.
+- **Nothing answers** — `command` is started, and stopped when the run ends.
 
-Never ask about a browser tab or whether TWD is enabled — if TWD is not
-active, twd-cli says so and names the fix (see *Diagnostics*).
+So run twd-cli directly. Do not start a server in the background, probe the URL
+or ask the user to start anything. If `webServer` is missing, add it: the dev
+command from `twd-patterns.md`, otherwise the `package.json` script that starts
+the app and any mock API it needs (`serve:dev`, `dev`, `start`). An existing
+`webServer` stays as it is.
+
+A server that cannot start makes the run `interrupted` before any test, and
+`error.diagnostic` has the last lines of its output. Fix the command or the
+`url` when that is the cause; report anything else, such as a broken build or a
+missing environment variable. Whether TWD is active is not a question for the
+user either: if it is not, twd-cli says so and names the fix (see
+*Diagnostics*).
 
 ## Cadence
 
@@ -216,8 +221,10 @@ it unasked.
 
 | Output | Likely cause | Fix |
 |---|---|---|
-| `Could not reach <url> (ERR_CONNECTION_REFUSED)` | Dev server not running, or the wrong URL | Tell the user the dev command. If the app is on another port or path, fix `url` in `twd.config.json` |
-| `Page loaded but the TWD sidebar (#twd-sidebar-root) did not appear` | `twd()` plugin missing from the Vite config, or gated behind an env flag the dev command did not set | Check `vite.config.*` and the dev command in `twd-patterns.md` |
+| `Could not reach <url> (ERR_CONNECTION_REFUSED)` | No `webServer` in `twd.config.json` | Add it (see *The dev server*) |
+| `"<command>" exited with code N before <url> answered` | The script does not exist, the build is broken, or the command goes to the background | Read the server output under the message. The command has to keep running |
+| `<url> did not answer within 60000ms of starting "<command>"` | The server came up on another port, or it is slow | Match `url` to the port in the output. If it is only slow, raise `webServer.timeout` |
+| `Page loaded but the TWD sidebar (#twd-sidebar-root) did not appear` | `twd()` plugin missing from the Vite config, or gated behind an env flag the dev command did not set | Check `vite.config.*` and `webServer.command`. After `Using the server already running`, another app may be on that port |
 | `No tests matched filter(s)` | Typo in `--test`, or the file is not discovered | Grep the test files for the exact title. For a new `.tsx` file check `testFilePattern` |
 | `A single chunk of tests exceeded Puppeteer's protocolTimeout` | One hanging test | Isolate with `--test`; look for an un-awaited promise or an element that never appears |
 | A failing test takes ~12 s | twd-js retries a failing assertion until its timeout, then reports it | Read the error. A value that will never change on retry is a wrong expectation, not a timing problem |

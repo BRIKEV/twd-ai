@@ -17,7 +17,7 @@ if (typeof TWD_ENABLED !== 'undefined' && TWD_ENABLED) {
   const tests = {
     './twd-tests/example.twd.test.ts': () => import('./twd-tests/example.twd.test'),
   };
-  initTWD(tests, { open: true, position: 'left' });
+  initTWD(tests, { open: true, position: 'left', search: true, pace: true });
 } else if (typeof TWD_ENABLED === 'undefined') {
   console.warn('[TWD] TWD_ENABLED is not defined — add the `define` option to angular.json.');
 }
@@ -53,6 +53,8 @@ if (process.env.NODE_ENV === 'development') {
   initTWD(tests, {
     open: true,
     position: 'left',
+    search: true,
+    pace: true,
     serviceWorker: true,
     serviceWorkerUrl: '/mock-sw.js',
   });

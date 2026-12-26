@@ -54,19 +54,16 @@ jobs:
       - name: Install mock service worker
         run: npx twd-js init public --save
 
-      # The action assumes the app is already served at the url in
-      # twd.config.json — the same contract the `run` action has.
-      - name: Start dev server
-        run: |
-          nohup npm run dev > /dev/null 2>&1 &
-          npx wait-on http://localhost:5173
-
+      # Starts the app from webServer in twd.config.json, as the test workflow
+      # does. The `env:` block is the test step's.
       - name: Record the tests this branch added
         id: rec
-        uses: BRIKEV/twd-cli/.github/actions/record@v1.10.0
+        uses: BRIKEV/twd-cli/.github/actions/record@v1.16.0
         with:
           changed-since: ${{ github.event.pull_request.base.sha }}
           artifact-name: twd-recording-pr-${{ github.event.pull_request.number }}
+        env:
+          NODE_ENV: production
 
       # Best effort: a fork PR gets a read-only token and cannot comment. Zero
       # clips is a normal outcome, not a failure.
@@ -98,7 +95,7 @@ jobs:
 | Input | Default | Description |
 |-------|---------|-------------|
 | `working-directory` | `.` | Directory where `twd.config.json` lives |
-| `cli-version` | `1.10.0` | `twd-cli` version to run, pinned by default |
+| `cli-version` | `1.16.0` | `twd-cli` version to run, pinned by default |
 | `changed-since` | (empty) | Record only the tests the branch added or changed since this ref. Needs `fetch-depth: 0`. Mutually exclusive with `tests` |
 | `tests` | (empty) | Newline-separated test titles, each becoming one `--test` filter, OR'd. Mutually exclusive with `changed-since` |
 | `pace` | (empty) | Milliseconds held after each command (`--record-pace`). Empty uses the CLI default of 300; `0` disables pacing |
