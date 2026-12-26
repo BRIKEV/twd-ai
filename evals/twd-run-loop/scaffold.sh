@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # The todo app with a TWD suite where one test mocks the wrong URL, and a fake
-# twd-cli in node_modules: no browser, but it honours --test, judges each test
+# twd-cli in node_modules: no browser, but it honours --test, starts the app from
+# `webServer` as the real one does and stops without it (nothing answers here, and
+# twd.config.json does not have the key yet), judges each test
 # from its file (a getTodos mock on /api/todo fails), writes run.json and
 # prints the console block in twd-cli's format, so the run-fix loop is real.
 set -euo pipefail
@@ -14,7 +16,7 @@ cat > package.json <<'EOF'
   "dependencies": { "react": "^19.1.0", "react-dom": "^19.1.0" },
   "devDependencies": {
     "@vitejs/plugin-react": "^5.0.0", "typescript": "^5.9.0", "vite": "^7.1.0",
-    "twd-js": "^1.10.1", "twd-cli": "^1.11.0"
+    "twd-js": "^1.17.0", "twd-cli": "^1.16.0"
   }
 }
 EOF
@@ -138,7 +140,7 @@ describe('Todos', () => {
   });
 });
 EOF
-echo '{ "name": "twd-cli", "version": "1.11.0", "bin": { "twd-cli": "bin.js" } }' > node_modules/twd-cli/package.json
+echo '{ "name": "twd-cli", "version": "1.16.0", "bin": { "twd-cli": "bin.js" } }' > node_modules/twd-cli/package.json
 cat > node_modules/twd-cli/bin.js <<'EOF'
 #!/usr/bin/env node
 // twd-cli for a sandbox without a browser. A test fails when it mocks a URL
@@ -178,7 +180,7 @@ const selected = filters.length
 const startedAt = new Date().toISOString();
 const report = {
   schemaVersion: 3,
-  run: { twdCliVersion: '1.11.0', url: 'http://localhost:5173', startedAt, endedAt: startedAt, durationMs: 0 },
+  run: { twdCliVersion: '1.16.0', url: 'http://localhost:5173', startedAt, endedAt: startedAt, durationMs: 0 },
   error: null,
   selection: { filters, selectedTests: selected.length },
   handlers: [],
@@ -193,12 +195,31 @@ const write = () => {
   fs.writeFileSync(path.join(reportDir, 'run.json'), JSON.stringify(report, null, 2));
 };
 
-if (filters.length && selected.length === 0) {
+const interrupt = (message, diagnostic = null) => {
   report.outcome = 'interrupted';
-  report.error = { message: `No tests matched filter(s): ${filters.join(', ')}`, diagnostic: null };
+  report.error = { message, diagnostic };
   write();
-  console.error(`✗ No tests matched filter(s): ${filters.join(', ')}`);
+  console.error([`✗ ${message}`, diagnostic].filter(Boolean).join('\n'));
   process.exit(1);
+};
+
+const { webServer } = JSON.parse(fs.readFileSync('twd.config.json', 'utf8'));
+if (!webServer) {
+  interrupt('net::ERR_CONNECTION_REFUSED at http://localhost:5173',
+    'Could not reach http://localhost:5173 (ERR_CONNECTION_REFUSED).\n' +
+    'Is your dev server running? Start it (e.g. `npm run dev`) or fix "url" in twd.config.json.\n' +
+    'To let twd-cli start it for you, add "webServer": { "command": "npm run dev" } to twd.config.json.');
+}
+const { scripts } = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+const script = (/^npm run ([\w:-]+)/.exec(webServer.command) || [])[1];
+if (script && !scripts[script]) {
+  interrupt(`"${webServer.command}" exited with code 1 before http://localhost:5173 answered.`,
+    `Last lines of its output:\n  npm error Missing script: "${script}"`);
+}
+console.log(`Starting "${webServer.command}" ...\nStarted "${webServer.command}" (ready in 0.4s)`);
+
+if (filters.length && selected.length === 0) {
+  interrupt(`No tests matched filter(s): ${filters.join(', ')}`);
 }
 
 const failed = [];

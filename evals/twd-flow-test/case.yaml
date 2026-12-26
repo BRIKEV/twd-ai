@@ -18,7 +18,7 @@ execution:
   prompt: |
     Write TWD tests for the todo page: loading the list, the empty state, a
     failed load, and adding a todo. Put them in src/twd-tests/todos.twd.test.ts.
-    The dev server is not running, so stop after writing, type-checking and
+    There is no browser here, so stop after writing, type-checking and
     linting the tests; do not try to run them.
 graders:
   - name: skill-fired

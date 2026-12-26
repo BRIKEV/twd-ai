@@ -17,8 +17,8 @@ execution:
     at files.
   prompt: |
     src/twd-tests/todos.twd.test.ts was written by hand and something is off
-    with it. Get it into shape for the twd runner. The dev server is not
-    running, so do not try to run the tests.
+    with it. Get it into shape for the twd runner. There is no browser
+    here, so do not try to run the tests.
 graders:
   - name: skill-fired
     type: tool_used

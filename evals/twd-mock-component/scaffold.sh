@@ -27,7 +27,7 @@ export default defineConfig({
   plugins: [react(), twd({ testFilePattern: '/**/*.twd.test.{ts,tsx}', open: true, position: 'left' })],
 });
 EOF
-echo '{ "url": "http://localhost:5173", "coverage": false }' > twd.config.json
+echo '{ "url": "http://localhost:5173", "webServer": { "command": "npm run dev" }, "coverage": false }' > twd.config.json
 echo '// mock service worker placeholder' > public/mock-sw.js
 cat > index.html <<'EOF'
 <!doctype html>

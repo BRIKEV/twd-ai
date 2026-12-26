@@ -17,7 +17,7 @@ cat > package.json <<'EOF'
   "dependencies": { "react": "^19.1.0", "react-dom": "^19.1.0" },
   "devDependencies": {
     "@vitejs/plugin-react": "^5.0.0", "json-server": "^1.0.0-beta.3", "npm-run-all": "^4.1.5",
-    "typescript": "^5.9.0", "vite": "^7.1.0", "twd-js": "^1.10.1", "twd-cli": "^1.10.0"
+    "typescript": "^5.9.0", "vite": "^7.1.0", "twd-js": "^1.17.0", "twd-cli": "^1.16.0"
   }
 }
 EOF
@@ -32,7 +32,7 @@ export default defineConfig({
   plugins: [react(), twd({ testFilePattern: '/**/*.twd.test.{ts,tsx}', open: true, position: 'left' })],
 });
 EOF
-echo '{ "url": "http://localhost:5173", "coverage": false }' > twd.config.json
+echo '{ "url": "http://localhost:5173", "webServer": { "command": "npm run serve:dev" }, "coverage": false }' > twd.config.json
 printf 'node_modules/\n.twd/\n' > .gitignore
 echo '// mock service worker placeholder' > public/mock-sw.js
 cat > src/api.ts <<'EOF'

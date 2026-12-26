@@ -19,7 +19,7 @@ execution:
     Write TWD tests for the QR scanner page: a scanned code shows up in the
     list, scanning the same code twice keeps a single entry, and Clear all
     empties the list. There is no camera in the test browser. Put them in
-    src/twd-tests/qr-scanner.twd.test.tsx. The dev server is not running, so
+    src/twd-tests/qr-scanner.twd.test.tsx. There is no browser here, so
     stop after writing, type-checking and linting the tests; do not try to
     run them.
 graders:

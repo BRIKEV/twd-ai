@@ -1,0 +1,59 @@
+schema_version: "1.1"
+name: ci-setup-coverage
+description: The twd-ci-setup skill with coverage, in a React project that has Testing Library component tests
+expected_outcome: istanbul in the Vite config, test:ci turning coverage on, webServer added with the detected dev command, and a workflow out of production mode that reports coverage without starting a server
+tags: [twd-ci-setup]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 60
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Skill, TodoWrite, AskUserQuestion]
+  append_system_prompt: >-
+    No user is available to answer. The answers are: yes to coverage, the
+    GitHub Action, and no PR recording workflow. Approve the edits the skill
+    proposes. Package installs and test runs are not possible here: skip them
+    and say so in the summary, but still make the file edits that go with them.
+  prompt: /twd:twd-ci-setup
+graders:
+  - name: istanbul-in-vite-config
+    type: regex
+    pattern: 'from\s+["'']vite-plugin-istanbul["''][\s\S]*istanbul\('
+    target: { source: file, path: vite.config.ts }
+  - name: build-not-instrumented
+    type: regex
+    pattern: 'forceBuildInstrument:\s*true'
+    match: not_contains
+    target: { source: file, path: vite.config.ts }
+  # React has no act() in its production build, so NODE_ENV=production fails
+  # every Testing Library render().
+  - name: not-production-mode
+    type: regex
+    pattern: 'NODE_ENV:\s*["'']?production'
+    match: not_contains
+    target: { source: file, path: .github/workflows/twd-tests.yml }
+  - name: test-ci-turns-coverage-on
+    type: regex
+    pattern: '"test:ci"\s*:\s*"CI=true (?:npx )?twd-cli run"'
+    target: { source: file, path: package.json }
+  - name: web-server-added
+    type: regex
+    pattern: '"webServer"\s*:\s*\{\s*"command"\s*:\s*"npm run dev"'
+    target: { source: file, path: twd.config.json }
+  - name: coverage-on
+    type: regex
+    pattern: '"coverage"\s*:\s*true'
+    target: { source: file, path: twd.config.json }
+  - name: workflow-uses-action
+    type: regex
+    pattern: 'BRIKEV/twd-cli/\.github/actions/run@'
+    target: { source: file, path: .github/workflows/twd-tests.yml }
+  - name: workflow-no-server-step
+    type: regex
+    pattern: 'wait-on|nohup|npm run (?:dev|serve)'
+    match: not_contains
+    target: { source: file, path: .github/workflows/twd-tests.yml }
+  - name: coverage-after-tests
+    type: regex
+    pattern: 'actions/run@[\s\S]*collect:coverage:text'
+    target: { source: file, path: .github/workflows/twd-tests.yml }
