@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # A Vite + React app with TWD tests, an env var it throws without, and a
-# json-server mock API it fetches from on load. No CI yet.
+# json-server backend it fetches from on load, which the tests mock. No CI yet.
 set -euo pipefail
 mkdir -p src/twd-tests public
 cat > package.json <<'EOF'
@@ -32,7 +32,7 @@ export default defineConfig({
   plugins: [react(), twd({ testFilePattern: '/**/*.twd.test.{ts,tsx}', open: true, position: 'left' })],
 });
 EOF
-echo '{ "url": "http://localhost:5173", "webServer": { "command": "npm run serve:dev" }, "coverage": false }' > twd.config.json
+echo '{ "url": "http://localhost:5173", "webServer": { "command": "npm run dev" }, "coverage": false }' > twd.config.json
 printf 'node_modules/\n.twd/\n' > .gitignore
 echo '// mock service worker placeholder' > public/mock-sw.js
 cat > src/api.ts <<'EOF'

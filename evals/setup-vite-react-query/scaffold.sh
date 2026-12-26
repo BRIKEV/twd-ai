@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The common case: a Vite + React app with TanStack Query and no TWD yet. The
 # query client is already a module singleton, so the cache reset has a path.
-# The app needs a mock API next to Vite, so the dev command is not `npm run dev`.
+# It also has a json-server backend and a serve:dev script that starts both: TWD
+# mocks the network, so the skill has to leave them alone.
 set -euo pipefail
 mkdir -p src/api public
 git init -q -b main . 2>/dev/null || true

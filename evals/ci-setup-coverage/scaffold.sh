@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # A Vite + React app set up for TWD, with a Testing Library component test and
-# no webServer, coverage or CI yet.
+# no webServer, coverage or CI yet. Its dev script is called `start`.
 set -euo pipefail
 mkdir -p src/twd-tests public
 cat > package.json <<'EOF'
@@ -8,7 +8,7 @@ cat > package.json <<'EOF'
   "name": "counter-app",
   "private": true,
   "type": "module",
-  "scripts": { "dev": "vite", "build": "vite build", "test:ci": "npx twd-cli run" },
+  "scripts": { "start": "vite", "build": "vite build", "test:ci": "npx twd-cli run" },
   "dependencies": { "react": "^19.1.0", "react-dom": "^19.1.0" },
   "devDependencies": {
     "@testing-library/react": "^16.3.0", "@vitejs/plugin-react": "^5.0.0",

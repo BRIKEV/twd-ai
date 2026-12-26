@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: ci-setup-recording
 description: The twd-ci-setup skill writes the test and recording workflows with the same runtime environment
-expected_outcome: twd-tests.yml on the run action, a separate label-triggered twd-record.yml pinned to v1.16.0, both passing VITE_API_URL and production mode as env, and webServer still starting the mock API and Vite with the project script
+expected_outcome: twd-tests.yml on the run action, a separate label-triggered twd-record.yml pinned to v1.16.0, both passing VITE_API_URL and production mode as env, and no json-server backend anywhere, with webServer still starting the frontend only
 tags: [twd-ci-setup]
 context:
   scaffold_script: scaffold.sh
@@ -71,9 +71,10 @@ graders:
     pattern: '"(?:dev|serve):ci"'
     match: not_contains
     target: { source: file, path: package.json }
-  - name: web-server-kept
+  # The project has a serve:dev script that also starts json-server.
+  - name: web-server-frontend-only
     type: regex
-    pattern: '"webServer"\s*:\s*\{\s*"command"\s*:\s*"npm run serve:dev"'
+    pattern: '"webServer"\s*:\s*\{\s*"command"\s*:\s*"npm run dev"'
     target: { source: file, path: twd.config.json }
   - name: placeholders-explained
     type: llm

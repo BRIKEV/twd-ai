@@ -36,9 +36,10 @@ graders:
     type: regex
     pattern: '"test:ci"\s*:\s*"CI=true (?:npx )?twd-cli run"'
     target: { source: file, path: package.json }
+  # start, not dev: the script is read from package.json, not assumed.
   - name: web-server-added
     type: regex
-    pattern: '"webServer"\s*:\s*\{\s*"command"\s*:\s*"npm run dev"'
+    pattern: '"webServer"\s*:\s*\{\s*"command"\s*:\s*"npm (?:run )?start"'
     target: { source: file, path: twd.config.json }
   - name: coverage-on
     type: regex
