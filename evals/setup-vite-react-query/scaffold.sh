@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # The common case: a Vite + React app with TanStack Query and no TWD yet. The
 # query client is already a module singleton, so the cache reset has a path.
+# It also has a json-server backend and a serve:dev script that starts both: TWD
+# mocks the network, so the skill has to leave them alone.
 set -euo pipefail
 mkdir -p src/api public
 git init -q -b main . 2>/dev/null || true
@@ -9,18 +11,23 @@ cat > package.json <<'EOF'
   "name": "todo-app",
   "private": true,
   "type": "module",
-  "scripts": { "dev": "vite", "build": "tsc -b && vite build" },
+  "scripts": {
+    "dev": "vite", "build": "tsc -b && vite build",
+    "serve": "json-server --port 3001 db.json", "serve:dev": "run-p serve dev"
+  },
   "dependencies": {
     "@tanstack/react-query": "^5.90.0", "react": "^19.1.0", "react-dom": "^19.1.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.36.0", "@vitejs/plugin-react": "^5.0.0", "eslint": "^9.36.0",
+    "json-server": "^1.0.0-beta.3", "npm-run-all": "^4.1.5",
     "typescript": "~5.9.0", "typescript-eslint": "^8.44.0", "vite": "^7.1.0"
   }
 }
 EOF
 # As the Vite template ships it, so the .gitignore graders read a file in both arms.
 printf 'node_modules\ndist\n*.local\n' > .gitignore
+echo '{ "todos": [] }' > db.json
 cat > eslint.config.js <<'EOF'
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';

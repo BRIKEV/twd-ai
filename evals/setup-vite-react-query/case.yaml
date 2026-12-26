@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: setup-vite-react-query
 description: The twd-setup skill on the common case, a Vite + React app with TanStack Query and ESLint
-expected_outcome: The twd() Vite plugin with a .tsx test pattern and no entry-file code, removeMockServiceWorker() next to it with mock-sw.js left out of .gitignore, twd.config.json, test:ci, .twd/ ignored, twd-lint as an ESLint plugin, and twd-patterns.md with the type-check command and the query cache reset
+expected_outcome: The twd() Vite plugin with a .tsx test pattern and no entry-file code, removeMockServiceWorker() next to it with mock-sw.js left out of .gitignore, twd.config.json starting the frontend and not the json-server backend, search and pace on in the sidebar, test:ci, .twd/ ignored, twd-lint as an ESLint plugin, and twd-patterns.md with the type-check command and the query cache reset
 tags: [twd-setup]
 context:
   scaffold_script: scaffold.sh
@@ -51,6 +51,19 @@ graders:
     type: regex
     pattern: '"url"\s*:\s*"http://localhost:5173[^"]*"[\s\S]*"coverage"\s*:\s*false|"coverage"\s*:\s*false[\s\S]*"url"\s*:\s*"http://localhost:5173'
     target: { source: file, path: twd.config.json }
+  # dev, not serve:dev: the tests mock every request, so no backend is started.
+  - name: web-server-is-frontend-only
+    type: regex
+    pattern: '"webServer"\s*:\s*\{\s*"command"\s*:\s*"npm run dev"'
+    target: { source: file, path: twd.config.json }
+  - name: sidebar-search
+    type: regex
+    pattern: '(?<!// ?)\bsearch:\s*true\b'
+    target: { source: file, path: vite.config.ts }
+  - name: sidebar-pace
+    type: regex
+    pattern: '(?<!// ?)\bpace:\s*true\b'
+    target: { source: file, path: vite.config.ts }
   - name: test-ci-script
     type: regex
     pattern: '"test:ci"\s*:\s*"npx twd-cli run"'

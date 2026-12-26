@@ -2,7 +2,7 @@
 name: twd-setup
 description: Configures TWD for a project — detects settings, generates .agents/twd-patterns.md, installs twd-js and twd-cli, writes twd.config.json, and wires up the twd() Vite plugin (or the manual initTWD entry-file approach for non-Vite projects)
 disable-model-invocation: true
-allowed-tools: [Read, Write, Edit, Glob, Grep, Bash(npm install --save-dev twd-js twd-cli), Bash(npm install --save-dev twd-js), Bash(npm install --save-dev twd-cli), Bash(npm install --save-dev twd-lint), Bash(npx twd-js init *), Bash(npx twd-cli run), Bash(npx twd-lint *), Bash(npm run lint:twd), Bash(npx tsc *), Bash(npx vue-tsc *), Bash(npm run typecheck), Bash(npm run type-check), Bash(curl -s --max-time 3 -o /dev/null -w *), Bash(git symbolic-ref *), Bash(git -C * symbolic-ref *), Bash(git check-ignore *), AskUserQuestion]
+allowed-tools: [Read, Write, Edit, Glob, Grep, Bash(npm install --save-dev twd-js twd-cli), Bash(npm install --save-dev twd-js), Bash(npm install --save-dev twd-cli), Bash(npm install --save-dev twd-lint), Bash(npx twd-js init *), Bash(npx twd-cli run), Bash(npx twd-lint *), Bash(npm run lint:twd), Bash(npx tsc *), Bash(npx vue-tsc *), Bash(npm run typecheck), Bash(npm run type-check), Bash(git symbolic-ref *), Bash(git -C * symbolic-ref *), Bash(git check-ignore *), AskUserQuestion]
 ---
 
 # TWD Project Setup
@@ -66,7 +66,9 @@ Read these files to pre-fill answers (read all in parallel):
    These libraries cache fetched data at the module level. Because `twd.visit(...)` is an SPA navigation (no page reload), the cache survives across tests and the **second** test against a fetching page will short-circuit on cached data instead of calling `fetch` — meaning TWD mocks never match and tests fail with misleading "rule not executed" errors. Step 2 Batch 2 asks the user how to reset whichever cache is in use.
 
 8. **Check if `.agents/twd-patterns.md` already exists** — offer to update vs overwrite. When updating, add any missing Project Configuration lines (App URL, Dev command, Default branch, Type-check command, Closing run).
-9. **Dev command** — scan `package.json` scripts for a companion service the app needs before it renders: a `serve`, `serve:dev`, `mock*` or `api*` script, or anything invoking `json-server`. If one exists and a script starts both (typically `serve:dev`), the dev command is `npm run serve:dev`; otherwise `npm run dev`.
+9. **Dev command** — the `package.json` script that starts the frontend dev server: `dev`, or `start` when there is no `dev`. Read it, never assume it. twd-cli runs this command itself (`webServer` in Step 4).
+
+   **Frontend only.** TWD tests mock every request, so the app runs isolated from any backend. Ignore `serve`, `api*` or `mock*` scripts, `json-server`, and any script that starts one of them next to the frontend (`serve:dev`). If `dev` itself starts a backend too, use the script or command inside it that runs only the frontend (`vite`). Do not add production mode here: `twd-ci-setup` sets it for CI only.
 
 10. **Default branch** — `git symbolic-ref --short refs/remotes/origin/HEAD`, strip `origin/`. Fall back to `main` when there is no remote.
 
@@ -96,7 +98,7 @@ Present auto-detected values as a summary first, then ask questions in two batch
 > - Vite base path: `/`
 > - Dev server port: `5173`
 > - Entry point: `src/main.tsx`
-> - Dev command: `npm run serve:dev`
+> - Dev command: `npm run dev`
 > - Type-check command: `npx tsc --noEmit -p tsconfig.app.json`
 > - Test lint: twd-lint ESLint plugin (`eslint.config.js`)
 > - App URL: `http://localhost:5173`
@@ -158,7 +160,7 @@ Before writing `.agents/twd-patterns.md`, run `git check-ignore -q -- .agents/tw
 
 ### Runner Commands
 
-twd-cli drives its own headless browser — only the dev server has to be up (`DEV_COMMAND`).
+twd-cli drives its own headless browser and starts the app with `DEV_COMMAND` (`webServer` in `twd.config.json`). A dev server that is already up is used and left running.
 
 ```bash
 # Run all tests
@@ -274,7 +276,7 @@ const modal = await screenDomGlobal.findByRole("dialog");
 
 ## Step 4: Install and Wire TWD
 
-Using Step 1 item 11 and the entry-file and Vite-config checks, list which of the sub-steps below are already done, then offer only the missing ones. An existing TWD install is the normal case when upgrading — it still needs `twd-cli`, `twd.config.json` and `test:ci` if those are missing.
+Using Step 1 item 11 and the entry-file and Vite-config checks, list which of the sub-steps below are already done, then offer only the missing ones. An existing TWD install is the normal case when upgrading — it still needs `twd-cli`, `twd.config.json` with `webServer`, and `test:ci` if those are missing.
 
 1. `npm install --save-dev twd-js twd-cli` — skip packages already in `devDependencies`.
 
@@ -308,14 +310,18 @@ Using Step 1 item 11 and the entry-file and Vite-config checks, list which of th
        testFilePattern: '/**/*.twd.test.{ts,tsx}', // see framework defaults below
        open: true,
        position: 'left',
+       search: true, // filter box in the sidebar
+       pace: true, // speed selector, to watch a run step by step
        // serviceWorker / serviceWorkerUrl defaults work; pass user overrides here.
-       // Other options the user wants (search, theme, rootSelector) go here too.
+       // Other options the user wants (theme, rootSelector) go here too.
      }),
      removeMockServiceWorker(), // build only: strips mock-sw.js from the build output
    ]
    ```
 
    `twd()` auto-discovers test files (`import.meta.glob`-based), injects the sidebar `<script>` into `index.html`, and respects Vite `base` for both the script src and the default `serviceWorkerUrl`. It only runs in `vite dev` (`apply: 'serve'`). Full reload on test-file edits is built in.
+
+   `search` and `pace` are for the person reviewing the tests in the browser: find one, then replay it slowly. Neither changes a headless run.
 
    Vite still copies `public/mock-sw.js` into the build, so `removeMockServiceWorker()` removes it from the build output (it only runs in `vite build`). With a custom `serviceWorkerUrl`, pass the same path: `removeMockServiceWorker({ fileName: 'workers/mock-sw.js' })`.
 
@@ -338,20 +344,27 @@ Using Step 1 item 11 and the entry-file and Vite-config checks, list which of th
    | `serviceWorker` | `boolean` | `true` | Register Mock Service Worker |
    | `serviceWorkerUrl` | `string` | `/mock-sw.js` | Auto base-prefixed if user didn't set it |
    | `theme` | `Partial<TWDTheme>` | — | Sidebar theme overrides |
-   | `search` | `boolean` | `false` | Show sidebar search input |
+   | `search` | `boolean` | `false` | Show sidebar search input. Setup turns it on |
+   | `pace` | `boolean` | `false` | Show the speed selector (off, 300 ms, 600 ms per command). Setup turns it on |
    | `rootSelector` | `string` | — | Custom screenDom root (e.g. `#my-app`) |
 
 5. **Scaffold server-state cache singleton** — only if a server-state cache was detected in Step 1 #7 AND the user picked "Generate the pattern for me" in Step 2 Batch 2 #5. Skip otherwise.
 
    Follow "Scaffolding the singleton" in `references/server-state-cache.md`: it has the singleton file and the entry-file refactor for each library. Show the diff and confirm before applying. Then point `USER_PATH` in `twd-patterns.md` at the new file.
 
-6. **Write `twd.config.json`** at the project root. Two keys, and only two:
+6. **Write `twd.config.json`** at the project root. Three keys, and only three:
 
    ```json
-   { "url": "APP_URL", "coverage": false }
+   {
+     "url": "APP_URL",
+     "webServer": { "command": "DEV_COMMAND" },
+     "coverage": false
+   }
    ```
 
-   `coverage` is `false` because twd-cli collects coverage by default and prints `No code coverage data found.` on every run until instrumentation is set up — `twd-ci-setup` turns it on when the user wants coverage. Everything else is a twd-cli default. If the file already exists, show it and merge: set `url` only if it is missing, never overwrite other keys.
+   `webServer.command` is what lets `twd-cli run` work with nothing running: it starts the command, waits for `url`, and stops it when the run ends. If `url` already answers, that server is used and left alone. The script must exist in `package.json`, and `url` must be the port that command serves.
+
+   `coverage` is `false` because twd-cli collects coverage by default and prints `No code coverage data found.` on every run until instrumentation is set up — `twd-ci-setup` turns it on when the user wants coverage. Everything else is a twd-cli default. If the file already exists, show it and merge: set `url` and `webServer` only if they are missing, never overwrite other keys.
 
 7. **Add the `test:ci` script** to `package.json`: `"test:ci": "npx twd-cli run"`. If a different `test:ci` already exists, show it and ask before replacing it.
 
@@ -391,14 +404,16 @@ Using Step 1 item 11 and the entry-file and Vite-config checks, list which of th
 
    > **Rules for this scaffold**: Only include `Sinon.restore()` if a third-party module was configured (`references/third-party.md`). Only include client store reset if a client state library was configured. Only include the server-state cache reset (e.g. `queryClient.clear()`) if a server-state cache was configured AND the user provided a path or accepted scaffolding (sub-step 5). The `it` blocks must be empty with a comment pointing to the `twd` skill. Import only what the scaffold uses — `userEvent`, `screenDom` and `expect` would be unused and fail `no-unused-vars`; the `twd` skill adds them with the first real test. If the user specified a different test location, use that instead of `src/twd-tests/`.
 
-11. **Verify the wiring.** Lint the scaffold once — `npx twd-lint src/twd-tests` (or the test folder used) exits `0`. When `TYPECHECK_COMMAND` is not `none`, run it once too. The twd agent depends on it before every first run, so a command that fails on the project's own config (e.g. TS5101, a deprecated `baseUrl` under TypeScript 6) must surface now: report the error and the fix, and do not change the tsconfig without asking. Then probe the app URL once:
+11. **Verify the wiring.** Lint the scaffold once — `npx twd-lint src/twd-tests` (or the test folder used) exits `0`. When `TYPECHECK_COMMAND` is not `none`, run it once too. The twd agent depends on it before every first run, so a command that fails on the project's own config (e.g. TS5101, a deprecated `baseUrl` under TypeScript 6) must surface now: report the error and the fix, and do not change the tsconfig without asking. Then run the suite, with no server to start first:
 
     ```bash
-    curl -s --max-time 3 -o /dev/null -w '%{http_code}' APP_URL
+    npx twd-cli run
     ```
 
-    - **Any HTTP status** — the dev server is up. Run `npx twd-cli run`, then read `.twd/report/run.json`. `"outcome": "passed"` with the scaffold's tests listed means the sidebar mounted, the tests were discovered and the runner reached them: setup works. On `interrupted`, `error.message` names what is missing — a sidebar that never appeared means the `twd()` plugin (or the entry-file block) is not active, a `No tests matched` or empty run means `testFilePattern` (or the Angular `tests` object) does not cover the scaffold. Fix it and run once more.
-    - **`000`** — nothing is serving. Do not start the server yourself and do not poll. Tell the user to start it with `DEV_COMMAND` and run `npm run test:ci` to confirm.
+    Read `.twd/report/run.json`:
+
+    - **`"outcome": "passed"`** with the scaffold's tests listed — twd-cli started the app, the sidebar mounted and the tests were discovered: setup works.
+    - **`interrupted`** — `error.message` and `error.diagnostic` name what is missing. A `webServer` command that exited, or a `url` that never answered, comes with the last lines of the server's output: fix the script, or the port in `url`. A sidebar that never appeared means the `twd()` plugin (or the entry-file block) is not active. `No tests matched` or an empty run means `testFilePattern` (or the Angular `tests` object) does not cover the scaffold. Fix it and run once more.
 
     The scaffold's `it` blocks are empty, so a pass proves the wiring, not the app.
 
@@ -412,11 +427,11 @@ When done, summarize:
 - **Which integration path was used** — Vite plugin (`twd()` in `vite.config.*`, no TWD code in the entry file) or manual (`initTWD(...)` block in the entry file). For Vite projects with a non-root `base`, mention that the plugin auto-prefixes the script src and `serviceWorkerUrl`.
 - **Server-state cache handling** (if applicable) — which library, the import path used in `QUERY_CACHE_RESET`, and whether the singleton was scaffolded or already existed
 - **Mock service worker** — `PUBLIC_DIR/mock-sw.js` is committed and stripped from builds by `removeMockServiceWorker()`. To gitignore it instead, every clone and CI job must run `npx twd-js init PUBLIC_DIR` first
-- **Runner** — twd-cli installed, `twd.config.json` written or merged (show its contents), `test:ci` added or kept, `.twd/` added to `.gitignore` or already there
+- **Runner** — twd-cli installed, `twd.config.json` written or merged (show its contents, and say which script `webServer` runs), `test:ci` added or kept, `.twd/` added to `.gitignore` or already there
 - **Test lint** — the ESLint plugin added to which config, or the `lint:twd` script, or declined
 - What setup steps were completed
-- **Verification run** — its `outcome` from `run.json`, or that the dev server was not running and the user should run `npm run test:ci` once it is
+- **Verification run** — its `outcome` from `run.json`, or why it did not run
 - Next steps, in this order:
-  1. If the verification run did not happen: start the app with `DEV_COMMAND` and run `npm run test:ci`
+  1. If the verification run did not happen: run `npm run test:ci`; it starts the app by itself
   2. Ask for tests (the `twd` skill writes and runs them headlessly)
   3. Optionally run the `twd-ci-setup` skill for a GitHub Actions workflow

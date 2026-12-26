@@ -18,8 +18,8 @@ execution:
   prompt: |
     Write a component test for the AddTodoDialog component on its own, with
     Testing Library: opening it, the required-title validation, cancelling,
-    and saving. Put it in src/twd-tests/add-todo-dialog.twd.test.tsx. The dev
-    server is not running, so stop after writing and type-checking; do not
+    and saving. Put it in src/twd-tests/add-todo-dialog.twd.test.tsx. There
+    is no browser here, so stop after writing and type-checking; do not
     try to run it.
 graders:
   - name: skill-fired

@@ -31,6 +31,8 @@ npm install --save-dev @testing-library/react
 
 If it is absent, say so and stop. Do not add it without the user's go-ahead.
 
+React has no `act()` in its production build, so `render()` fails with `React.act is not a function` when the app is served with `NODE_ENV=production`. If a workflow in `.github/workflows/` sets `NODE_ENV: production` for the TWD run, tell the user to remove that line, or the new test fails in CI only.
+
 ### 2. The test file pattern must match `.tsx`
 
 Component tests are `.tsx`. The `twd()` plugin's default `testFilePattern` is `'/**/*.twd.test.ts'`, which matches `.ts` ONLY. A `.tsx` file is skipped **silently**: nothing is logged and the test never appears in the sidebar.

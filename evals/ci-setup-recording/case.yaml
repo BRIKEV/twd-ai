@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: ci-setup-recording
 description: The twd-ci-setup skill writes the test and recording workflows with the same runtime environment
-expected_outcome: twd-tests.yml on the run action, a separate label-triggered twd-record.yml pinned to v1.10.0, and both starting the mock API and passing VITE_API_URL
+expected_outcome: twd-tests.yml on the run action, a separate label-triggered twd-record.yml pinned to v1.16.0, both passing VITE_API_URL and production mode as env, and no json-server backend anywhere, with webServer still starting the frontend only
 tags: [twd-ci-setup]
 context:
   scaffold_script: scaffold.sh
@@ -27,7 +27,7 @@ graders:
     target: { source: file, path: .github/workflows/twd-tests.yml }
   - name: record-workflow-pinned
     type: regex
-    pattern: 'BRIKEV/twd-cli/\.github/actions/record@v1\.10\.0'
+    pattern: 'BRIKEV/twd-cli/\.github/actions/record@v1\.16\.0'
     target: { source: file, path: .github/workflows/twd-record.yml }
   - name: record-workflow-full-history
     type: regex
@@ -45,14 +45,37 @@ graders:
     type: regex
     pattern: 'VITE_API_URL:'
     target: { source: file, path: .github/workflows/twd-record.yml }
-  - name: tests-start-mock-api
+  # twd-cli starts the app from webServer, so no workflow does it by hand.
+  - name: tests-no-server-step
     type: regex
-    pattern: 'npm run serve\b(?!:)'
+    pattern: 'wait-on|nohup|npm run (?:dev|serve)'
+    match: not_contains
     target: { source: file, path: .github/workflows/twd-tests.yml }
-  - name: record-start-mock-api
+  - name: record-no-server-step
     type: regex
-    pattern: 'npm run serve\b(?!:)'
+    pattern: 'wait-on|nohup|npm run (?:dev|serve)'
+    match: not_contains
     target: { source: file, path: .github/workflows/twd-record.yml }
+  # Production mode is an env var of the CI step. It adds no script, and
+  # webServer stays on the project's dev command.
+  - name: tests-production-mode
+    type: regex
+    pattern: 'NODE_ENV:\s*["'']?production'
+    target: { source: file, path: .github/workflows/twd-tests.yml }
+  - name: record-production-mode
+    type: regex
+    pattern: 'NODE_ENV:\s*["'']?production'
+    target: { source: file, path: .github/workflows/twd-record.yml }
+  - name: no-ci-server-script
+    type: regex
+    pattern: '"(?:dev|serve):ci"'
+    match: not_contains
+    target: { source: file, path: package.json }
+  # The project has a serve:dev script that also starts json-server.
+  - name: web-server-frontend-only
+    type: regex
+    pattern: '"webServer"\s*:\s*\{\s*"command"\s*:\s*"npm run dev"'
+    target: { source: file, path: twd.config.json }
   - name: placeholders-explained
     type: llm
     focus: { source: file, path: .github/workflows/twd-record.yml }

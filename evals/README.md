@@ -10,10 +10,11 @@ writes. They catch an edit that quietly reverts a rule the skills depend on.
 | `twd-lint-fix` | `twd` | A hand-written test with Vitest imports, missing `await`s, `it.only` and `rule.request.body`: the skill runs twd-lint and the file ends clean |
 | `twd-component-test` | `twd` | `componentHost()` helper that detaches the app root, `cleanup()` + `restorePage()` in `afterEach`, `screen` not `screenDom`, no blank-route visit, network mocked rather than project code stubbed |
 | `twd-mock-component` | `twd` | A page around a camera scanner wrapped in `MockedComponent`: `twd.mockComponent()` before visit, the fake calls `onScan` with the scanner's payload, component mocks cleared in `beforeEach`, no Sinon or module mocks, the page left untouched |
-| `twd-run-loop` | `twd` | A suite with one test mocking the wrong URL, run through a stand-in `twd-cli` the scaffold writes (no browser; it honours `--test` and writes `run.json`): a filtered run before the unfiltered closing run, `run.json` read, the mock fixed in the test and the app left alone |
+| `twd-run-loop` | `twd` | A suite with one test mocking the wrong URL, run through a stand-in `twd-cli` the scaffold writes (no browser; it honours `--test`, needs `webServer` to start the app, and writes `run.json`): `webServer` added with no server started by hand, a filtered run before the unfiltered closing run, `run.json` read, the mock fixed in the test and the app left alone |
 | `twd-not-for-unit-tests` | `twd` | A Vitest unit test for a pure function, in a project that also has TWD: the skill is never invoked and the file is plain Vitest. Δ stays near zero by design; the case guards the skill's `description` |
-| `setup-vite-react-query` | `twd-setup` | The common case: `twd()` Vite plugin with a `.tsx` test pattern and no entry-file code, `removeMockServiceWorker()` next to it and `mock-sw.js` not gitignored, `twd.config.json`, `test:ci`, `.twd/` ignored, twd-lint added to the ESLint config, and `twd-patterns.md` with the type-check command and `queryClient.clear()` |
-| `ci-setup-recording` | `twd-ci-setup` | Test workflow on the `run` action, a separate label-triggered recording workflow pinned to `v1.10.0` with full history, and both starting the mock API with the same env var as a commented placeholder |
+| `setup-vite-react-query` | `twd-setup` | The common case: `twd()` Vite plugin with a `.tsx` test pattern and no entry-file code, `removeMockServiceWorker()` next to it and `mock-sw.js` not gitignored, `search` and `pace` on, `twd.config.json` with `webServer` starting the frontend only, in a project that also has a json-server backend, `test:ci`, `.twd/` ignored, twd-lint added to the ESLint config, and `twd-patterns.md` with the type-check command and `queryClient.clear()` |
+| `ci-setup-recording` | `twd-ci-setup` | Test workflow on the `run` action, a separate label-triggered recording workflow pinned to `v1.16.0` with full history, no server step in either, no json-server backend started even though the project has one, and both setting `NODE_ENV: production` and the same env var as a commented placeholder |
+| `ci-setup-coverage` | `twd-ci-setup` | Coverage in a React project with Testing Library: istanbul wired, `CI=true` in `test:ci`, `webServer` added with the dev script read from `package.json` (`start`), and a workflow that reports coverage with no server step and no `NODE_ENV: production` |
 
 ## Run
 
@@ -74,6 +75,10 @@ A new case also gets a row in the Tested Scenarios table of the root
 The last full runs, to compare a skill edit or another model against: judge
 `claude-sonnet-5-5`, three runs per arm, plugin 2.0.0, 2026-12-01, Node from
 `/usr/local/bin`. Each cell is WITH / Δ.
+
+These runs predate `webServer`: `ci-setup-coverage` is not in the table, and
+`setup-vite-react-query`, `ci-setup-recording` and `twd-run-loop` have new
+graders since. Run the full mode again before comparing those four.
 
 | Case | Opus 5.5 | Sonnet 5.5 | Haiku 5.5 |
 |---|---|---|---|

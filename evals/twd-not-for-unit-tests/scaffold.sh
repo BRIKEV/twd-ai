@@ -26,7 +26,7 @@ export default defineConfig({
   test: { include: ['src/**/*.test.ts'], exclude: ['src/**/*.twd.test.ts'] },
 });
 EOF
-echo '{ "url": "http://localhost:5173", "coverage": false }' > twd.config.json
+echo '{ "url": "http://localhost:5173", "webServer": { "command": "npm run dev" }, "coverage": false }' > twd.config.json
 echo '// mock service worker placeholder' > public/mock-sw.js
 cat > src/utils/date.ts <<'EOF'
 /** Days from `from` to `to`, rounded down. Negative when `to` is earlier. */
