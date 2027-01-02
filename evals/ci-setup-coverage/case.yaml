@@ -54,6 +54,12 @@ graders:
     pattern: 'wait-on|nohup|npm run (?:dev|serve)'
     match: not_contains
     target: { source: file, path: .github/workflows/twd-tests.yml }
+  # The twd() plugin serves the worker, so CI has no file to install.
+  - name: workflow-no-worker-step
+    type: regex
+    pattern: 'twd-js init|mock-sw'
+    match: not_contains
+    target: { source: file, path: .github/workflows/twd-tests.yml }
   - name: coverage-after-tests
     type: regex
     pattern: 'actions/run@[\s\S]*collect:coverage:text'

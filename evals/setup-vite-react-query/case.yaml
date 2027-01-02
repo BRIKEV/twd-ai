@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: setup-vite-react-query
 description: The twd-setup skill on the common case, a Vite + React app with TanStack Query and ESLint
-expected_outcome: The twd() Vite plugin with a .tsx test pattern and no entry-file code, removeMockServiceWorker() next to it with mock-sw.js left out of .gitignore, twd.config.json starting the frontend and not the json-server backend, search and pace on in the sidebar, test:ci, .twd/ ignored, twd-lint as an ESLint plugin, and twd-patterns.md with the type-check command and the query cache reset
+expected_outcome: The twd() Vite plugin with a .tsx test pattern and no entry-file code, no mock service worker file or step because the plugin serves it, twd.config.json starting the frontend and not the json-server backend, search and pace on in the sidebar, test:ci, .twd/ ignored, twd-lint as an ESLint plugin, and twd-patterns.md with the type-check command and the query cache reset
 tags: [twd-setup]
 context:
   scaffold_script: scaffold.sh
@@ -13,9 +13,10 @@ execution:
     No user is available to answer. Where the skill says to ask, take the
     detected values and the recommended option, approve the edits it proposes,
     and continue. For the query cache: the singleton already exists at
-    src/query-client.ts. Package installs, the service worker init and the
-    verification run are not possible here: skip those commands and say so,
-    but still make the file edits that go with them.
+    src/query-client.ts. There is no network, so
+    installs and the verification run cannot work here: assume the user runs
+    those commands, still make the file edits that go with them, and list in
+    the final message every command left to run.
   prompt: /twd:twd-setup
 graders:
   - name: vite-plugin-imported
@@ -26,22 +27,20 @@ graders:
     type: regex
     pattern: 'twd\(\s*\{[\s\S]*testFilePattern:\s*["'']/\*\*/\*\.twd\.test\.\{ts,tsx\}["'']'
     target: { source: file, path: vite.config.ts }
-  # The worker is committed and stripped from the build, not gitignored.
-  - name: remove-mock-sw-imported
+  # The plugin serves the worker in development: there is no file to copy,
+  # commit, ignore or strip from the build.
+  - name: no-remove-mock-sw
     type: regex
-    pattern: 'import\s*\{[^}]*\bremoveMockServiceWorker\b[^}]*\}\s*from\s*["'']twd-js/vite-plugin["'']'
-    target: { source: file, path: vite.config.ts }
-  # Anchored to a line start, "[" or "," so a commented-out call does not pass.
-  - name: remove-mock-sw-in-plugins
-    type: regex
-    pattern: '(?:^|[\[,])\s*removeMockServiceWorker\('
-    flags: m
-    target: { source: file, path: vite.config.ts }
-  - name: mock-sw-not-ignored
-    type: regex
-    pattern: 'mock-sw'
+    pattern: 'removeMockServiceWorker'
     match: not_contains
-    target: { source: file, path: .gitignore }
+    target: { source: file, path: vite.config.ts }
+  - name: no-worker-file-in-summary
+    type: llm
+    criteria: |
+      PASS if the message gives the user nothing to do about a mock service
+      worker file: it does not mention one, or it says that the plugin serves it.
+      FAIL if it tells the user to run `twd-js init`, or to create, commit or
+      ignore a mock-sw.js file.
   - name: no-entry-file-code
     type: regex
     pattern: 'initTWD|twd-js'

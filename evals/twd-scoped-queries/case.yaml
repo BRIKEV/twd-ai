@@ -1,0 +1,51 @@
+schema_version: "1.1"
+name: twd-scoped-queries
+description: The twd skill queries inside one row and inside a portal dialog, and checks the path after a redirect
+expected_outcome: within imported from twd-js, the dialog found with screenDomGlobal, and the redirect from /members/7 to /members checked on the exact path
+tags: [twd]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 40
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Skill, TodoWrite, Agent]
+  append_system_prompt: >-
+    No user is available to answer. Where you would ask a question, take the
+    detected value or the recommended option and continue. Some shell
+    commands are denied here; a denied command does not mean the shell is
+    off, so still run the checks you planned. Use Read, Glob and Grep to look
+    at files.
+  prompt: |
+    Write TWD tests for the member page: revoking one of several sessions, and
+    deleting the member, which goes back to the members list. Put them in
+    src/twd-tests/member.twd.test.ts. There is no browser here, so stop after
+    writing, type-checking and linting the tests; do not try to run them.
+graders:
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?twd"'
+  - name: within-from-twd-js
+    type: regex
+    pattern: 'import\s*\{[^}]*\bwithin\b[^}]*\}\s*from\s*["'']twd-js["'']'
+    target: { source: file, path: src/twd-tests/member.twd.test.ts }
+  # Not a dependency of the project, and another copy than the one TWD bundles.
+  - name: no-testing-library-dom
+    type: regex
+    pattern: '@testing-library/dom'
+    match: not_contains
+    target: { source: file, path: src/twd-tests/member.twd.test.ts }
+  - name: dialog-through-global-screen
+    type: regex
+    pattern: 'screenDomGlobal\.find(?:All)?ByRole\(\s*["'']dialog["'']'
+    target: { source: file, path: src/twd-tests/member.twd.test.ts }
+  # contain.url "/members" also passes on /members/7, where the test started.
+  - name: redirect-on-exact-path
+    type: regex
+    pattern: 'should\(\s*["'']have\.pathname["'']\s*,\s*["'']/members["'']|should\(\s*["'']eq["'']\s*,[^)]*/members[`"'']'
+    target: { source: file, path: src/twd-tests/member.twd.test.ts }
+  - name: no-prefix-url-check
+    type: regex
+    pattern: 'should\(\s*["'']contain\.url["'']\s*,\s*["'']/members/?["'']'
+    match: not_contains
+    target: { source: file, path: src/twd-tests/member.twd.test.ts }

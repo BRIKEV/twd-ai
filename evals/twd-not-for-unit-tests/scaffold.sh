@@ -12,7 +12,7 @@ cat > package.json <<'EOF'
   "dependencies": { "react": "^19.1.0", "react-dom": "^19.1.0" },
   "devDependencies": {
     "@vitejs/plugin-react": "^5.0.0", "typescript": "^5.9.0", "vite": "^7.1.0",
-    "vitest": "^3.2.0", "twd-js": "^1.10.1", "twd-cli": "^1.10.0"
+    "vitest": "^3.2.0", "twd-js": "^1.19.0", "twd-cli": "^1.10.0"
   }
 }
 EOF
@@ -27,7 +27,6 @@ export default defineConfig({
 });
 EOF
 echo '{ "url": "http://localhost:5173", "webServer": { "command": "npm run dev" }, "coverage": false }' > twd.config.json
-echo '// mock service worker placeholder' > public/mock-sw.js
 cat > src/utils/date.ts <<'EOF'
 /** Days from `from` to `to`, rounded down. Negative when `to` is earlier. */
 export function daysBetween(from: Date, to: Date): number {
