@@ -208,6 +208,26 @@ rules from earlier tests are counted and blamed on this one.
    });
    ```
 
+### The worker rows
+
+Two more rows can appear there, and `run.json` has them as
+`diagnostics.serviceWorker` and `diagnostics.mockRules.uncontrolled`. Both mean
+that the rule never reached the service worker, so do not look for the cause in
+the mock's URL or in the app.
+
+A fresh browser has no worker yet, and a first test that mocks straight away can
+run before it takes control. Wait for it once, in the `beforeEach` of that test:
+
+```ts
+beforeEach(async () => {
+  await twd.waitFor(() => expect(navigator.serviceWorker.controller).to.exist);
+  twd.clearRequestMockRules();
+});
+```
+
+If the wait times out, the worker is not being served at all: see the
+`no service worker controlling the page` row under *Diagnostics*.
+
 ## Seeing a test
 
 ```bash
@@ -238,6 +258,8 @@ it unasked.
 | `Timed out waiting for element` | Async element queried with `getBy` | Use `await screenDom.findByRole(...)` |
 | `Rule "alias" was not executed` | Mock URL or method does not match the real request, or `waitForRequest` ran before/after it fired | `twd.getRequestCounts()`: 0 means the mock never matched, > 0 means a timing problem. Verify the string URL (boundary-aware). Hardcode dynamic IDs. `urlRegex: true` only as a last resort |
 | `Cannot read property of null` | Missing `await` | Add `await` before `twd.get()`, `userEvent.*`, etc. |
-| `twd.mockRequest is not a function` | Service worker not initialized | Check `public/mock-sw.js` exists and `serviceWorker` is not disabled |
+| `twd.mockRequest is not a function` | TWD did not initialize | Check `twd()` is in the Vite config, or the `initTWD` block in the entry file runs |
+| `worker  no service worker controlling the page` | The worker was not served | `twd()` plugin: update it with `npm install --save-dev twd-js@latest`, and check `serviceWorker` is not `false`. Without the plugin: `npx twd-js init <public folder>`. If only the first test of a run has it, see the next row |
+| `<alias> was registered before the service worker controlled the page` | The first test mocked before the worker of a fresh browser was ready | Wait for it first: see *The worker rows* |
 | Assertion fails intermittently, or shows under `Retried` | Render not finished when asserted | Wrap the check in `await twd.waitFor(() => ...)`. Not preemptively — only for a test that failed on timing. See `test-api.md` "waitFor vs twd.wait" |
 | `mock rules 0/N triggered` on a test that registers no mocks | Rule bleed from earlier tests | See *The `mock rules` diagnostic* |

@@ -38,9 +38,6 @@ jobs:
       - name: Lint TWD tests
         run: npm run lint:twd
 
-      - name: Install mock service worker
-        run: npx twd-js init public --save
-
       - name: Cache Puppeteer browsers
         uses: actions/cache@v4
         with:
@@ -90,9 +87,6 @@ jobs:
       # Seconds, before any server starts: a broken test fails here, not in the browser.
       - name: Lint TWD tests
         run: npm run lint:twd
-
-      - name: Install mock service worker
-        run: npx twd-js init public --save
 
       - name: Cache Puppeteer browsers
         uses: actions/cache@v4

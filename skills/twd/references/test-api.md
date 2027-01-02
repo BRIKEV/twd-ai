@@ -170,6 +170,24 @@ import { screenDomGlobal } from "twd-js";
 const modal = await screenDomGlobal.findByRole("dialog");
 ```
 
+**Inside one element: `within`, from `twd-js`** — when the same button is in every row, or both in the page and in its dialog:
+
+```typescript
+import { screenDom, screenDomGlobal, userEvent, within } from "twd-js";
+
+const rows = await screenDom.findAllByRole("listitem");
+const revoke = await within(rows[1]).findByRole("button", { name: "Revoke" });
+await userEvent.click(revoke);
+
+const dialog = await screenDomGlobal.findByRole("dialog");
+const confirm = await within(dialog).findByRole("button", { name: "Delete" });
+await userEvent.click(confirm);
+```
+
+Never import it from `@testing-library/dom`: the project may not have it, and it is another copy than the one TWD uses.
+
+**No usable role or label:** `logRoles(element)` prints the roles and names `findByRole` can reach. `queryByAttribute("formcontrolname", container, "email")` finds an element by any attribute it already has, and `queryAllByAttribute` returns all of them. Both come from `twd-js` and neither waits.
+
 **Last resort: CSS selectors via `twd.get()`** — only when no Testing Library query reaches the element
 
 ```typescript
@@ -225,6 +243,7 @@ twd.should(element, "have.value", "test@example.com");
 twd.should(element, "be.disabled");
 twd.should(element, "be.enabled");
 twd.should(element, "be.checked");
+twd.should(input, "be.required");      // native required or aria-required="true"
 twd.should(option, "be.selected");     // <option> elements
 twd.should(input, "be.focused");       // focus moved here (after tab, autofocus, a validation error)
 twd.should(element, "be.empty");       // no text content
@@ -246,8 +265,11 @@ el.should("be.visible");
 
 ```typescript
 await twd.url().should("eq", "http://localhost:3000/dashboard");
-await twd.url().should("contain.url", "/dashboard");
+await twd.url().should("have.pathname", "/dashboard"); // exact path, ignores origin, query and hash
+await twd.url().should("contain.url", "/dashboard");   // substring: also passes on /dashboard/7
 ```
+
+After a redirect use `have.pathname`: `contain.url` passes before the app leaves `/members/7` for `/members`.
 
 **Chai expect (non-element assertions):**
 
@@ -324,6 +346,19 @@ await twd.waitFor(async () => {
 
 Full API reference: https://twd.dev/api/twd-commands.html#twd-waitfor-callback-options
 Best practice guide: https://twd.dev/api/twd-commands.html#waitfor-vs-twd-wait
+
+## The Same Test over a Table: `it.each`
+
+```typescript
+it.each([
+  { role: "admin", canDelete: true },
+  { role: "viewer", canDelete: false },
+])("$role can delete: $canDelete", async ({ role, canDelete }) => {
+  // one regular test per row
+});
+```
+
+An array row is spread into the arguments; an object or a single value is one argument. Names take `%s`, `%d`, `%#` and `$key`. Use it when only the data changes (roles, statuses), not to split one flow into pieces.
 
 ## Module Stubbing with Sinon
 

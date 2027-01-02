@@ -51,9 +51,6 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Install mock service worker
-        run: npx twd-js init public --save
-
       # Starts the app from webServer in twd.config.json, as the test workflow
       # does. The `env:` block is the test step's.
       - name: Record the tests this branch added

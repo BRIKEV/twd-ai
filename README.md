@@ -43,7 +43,8 @@ What it does:
 - Generates `.agents/twd-patterns.md` with project-specific patterns
 - Installs `twd-js` and `twd-cli`, writes a `test:ci` script and `twd.config.json`, with the project's own frontend dev script in `webServer`
 - Adds `twd-lint`: as an ESLint plugin when the project has an ESLint flat config, otherwise as a `lint:twd` script
-- Wires the `twd()` Vite plugin (or a dev-only `initTWD` block for non-Vite projects), with the sidebar's search box and speed selector on
+- Wires the `twd()` Vite plugin (or a dev-only `initTWD` block and a committed `mock-sw.js` for non-Vite projects), with the sidebar's search box and speed selector on
+- Finds a `public/mock-sw.js` from an earlier setup, which the plugin no longer needs, and offers to remove it
 - Runs the suite once to confirm the wiring
 
 ### `twd-ci-setup`
@@ -71,7 +72,7 @@ Examples:
 
 The agent follows a 5-phase workflow:
 1. **Detect** — checks project state and reads `.agents/twd-patterns.md`
-2. **Setup** — installs TWD if needed (packages, service worker, entry point)
+2. **Setup** — installs TWD if needed (packages, Vite plugin or entry point)
 3. **Write** — analyzes your app and writes flow-based tests, plus Testing Library `render()` component tests when a component itself is the subject, then type-checks and lints them (`npx twd-lint --fix`) before the first browser run
 4. **Run & Fix** — runs tests headlessly via twd-cli, which starts the app when it is not running, isolates failures with `--test`, fixes them, closes with a full-suite run
 5. **Report** — summarizes coverage and results
@@ -82,10 +83,13 @@ The skills are checked with Claude Code's [plugin evals](https://code.claude.com
 
 | Scenario | Skill | Verified |
 |---|---|---|
-| Vite + React app with TanStack Query and ESLint | `twd-setup` | `twd()` Vite plugin, `removeMockServiceWorker()` with `mock-sw.js` committed, search and speed selector on, `twd.config.json` starting the frontend and not the project's backend, `test:ci`, twd-lint in the ESLint config, query cache reset in `twd-patterns.md` |
+| Vite + React app with TanStack Query and ESLint | `twd-setup` | `twd()` Vite plugin serving the mock service worker with no file to install, search and speed selector on, `twd.config.json` starting the frontend and not the project's backend, `test:ci`, twd-lint in the ESLint config, query cache reset in `twd-patterns.md` |
+| A project set up when `mock-sw.js` was copied into `public/` | `twd-setup` | `twd-js` updated first, then an offer to delete the file, with the `twd-js init` steps and the plugin that go with it. Nothing deleted without asking |
+| Angular app | `twd-setup` | `mock-sw.js` installed and committed, `initTWD` behind a build-time `TWD_ENABLED` define, no Vite plugin |
 | App with a json-server backend and a required env var | `twd-ci-setup` | Test workflow on the `twd-cli` action, a separate label-triggered recording workflow, both running the frontend only, isolated from the backend |
 | React app with a Testing Library component test, coverage requested | `twd-ci-setup` | istanbul wired, `test:ci` with coverage on, `webServer` added with the dev command, a workflow out of production mode that reports coverage |
 | Page flow tests | `twd` | Runner imports, mocks before visit, every async call awaited, payload asserted on the request, type-checked and linted |
+| Repeated buttons, a portal dialog and a redirect | `twd` | `within` from `twd-js`, the dialog found with `screenDomGlobal`, the exact path checked after the redirect |
 | Component test with Testing Library | `twd` | Rendered into an isolated host, cleaned up between tests, network mocked rather than project code stubbed |
 | A page around a third-party component (camera scanner) | `twd` | The component replaced with `twd.mockComponent()`, its callbacks driven by the fake, the page's own code untouched |
 | A failing suite to get green | `twd` | `webServer` added so twd-cli starts the app, a filtered `--test` run before the full one, `run.json` read, the test fixed rather than the app |

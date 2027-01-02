@@ -12,14 +12,19 @@ npm install --save-dev twd-js twd-cli
 Both are dev-only. `twd-js` loads behind `import.meta.env.DEV`; `twd-cli` is the
 runner and never ships.
 
-## Step 2: Initialize Mock Service Worker
+## Step 2: Mock Service Worker (without Vite only)
+
+On Vite skip this step: the `twd()` plugin serves the worker from the dev
+server, and it is never part of the build.
+
+Angular, Webpack and any other `initTWD` setup need the file:
 
 ```bash
-npx twd-js init public --save
+npx twd-js init public
 ```
 
-Copies `mock-sw.js` into `public/`. Use the project's public folder if it has
-another name. Commit the file; do not add it to `.gitignore`.
+Use the project's public folder if it has another name. Commit the file, and run
+the command again after each `twd-js` update.
 
 ## Step 3: Wire TWD into the app
 
@@ -29,7 +34,7 @@ No entry-file code. Add the plugin:
 
 ```typescript
 // vite.config.ts
-import { twd, removeMockServiceWorker } from 'twd-js/vite-plugin';
+import { twd } from 'twd-js/vite-plugin';
 
 export default defineConfig({
   plugins: [
@@ -41,15 +46,13 @@ export default defineConfig({
       search: true,
       pace: true,
     }),
-    removeMockServiceWorker(), // build only: strips mock-sw.js from the build output
   ],
 });
 ```
 
 `twd()` discovers test files, mounts the sidebar through an injected
-`<script>`, registers the mock service worker, and respects Vite `base`. It only
-runs in `vite dev`. Vite still copies `public/mock-sw.js` into the build, so
-`removeMockServiceWorker()` removes it there. If a previous setup left
+`<script>`, serves and registers the mock service worker, and respects Vite
+`base`. It only runs in `vite dev`. If a previous setup left
 an `initTWD(...)` block in the entry file, offer to delete it — the plugin
 replaces it. Leave anything else in that block untouched.
 
