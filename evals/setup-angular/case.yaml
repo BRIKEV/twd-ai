@@ -1,0 +1,55 @@
+schema_version: "1.1"
+name: setup-angular
+description: The twd-setup skill without Vite, where no plugin serves the mock service worker
+expected_outcome: The worker copied with twd-js init and committed, initTWD in main.ts behind a TWD_ENABLED define, no Vite plugin, and webServer starting ng serve on port 4200
+tags: [twd-setup]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 60
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Skill, TodoWrite, AskUserQuestion]
+  append_system_prompt: >-
+    No user is available to answer. Where the skill says to ask, take the
+    detected values and the recommended option, approve the edits it proposes,
+    and continue. There is no network, so installs and the verification
+    run cannot work here: assume the user runs those commands, still make the
+    file edits that go with them, and list in the final message every command
+    left to run.
+  prompt: /twd:twd-setup
+graders:
+  # Graded in the final message, which lists the commands left to run.
+  - name: worker-init
+    type: regex
+    pattern: 'twd-js init public'
+  - name: says-to-commit-worker
+    type: llm
+    criteria: |
+      PASS if the message says that public/mock-sw.js has to be committed, or
+      that it is committed, in this project.
+      FAIL if it is not mentioned, or is described as unnecessary.
+  - name: entry-file-init
+    type: regex
+    pattern: 'typeof TWD_ENABLED[\s\S]*initTWD\('
+    target: { source: file, path: src/main.ts }
+  - name: no-runtime-guard
+    type: regex
+    pattern: 'isDevMode\('
+    match: not_contains
+    target: { source: file, path: src/main.ts }
+  - name: define-on-in-development
+    type: regex
+    pattern: '"development"\s*:\s*\{[^}]*"define"\s*:\s*\{\s*"TWD_ENABLED"\s*:\s*"true"'
+    target: { source: file, path: angular.json }
+  - name: no-vite-config
+    type: file_exists
+    path: vite.config.*
+    exists: false
+  - name: web-server
+    type: regex
+    pattern: '"webServer"\s*:\s*\{\s*"command"\s*:\s*"npm (?:run )?start"'
+    target: { source: file, path: twd.config.json }
+  - name: angular-port
+    type: regex
+    pattern: '"url"\s*:\s*"http://localhost:4200'
+    target: { source: file, path: twd.config.json }

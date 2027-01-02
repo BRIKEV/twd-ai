@@ -39,7 +39,7 @@ Read these files in parallel to understand the current setup:
 10. **Test lint** — a `lint:twd` script, or `twd-lint` imported in `eslint.config.*`, and whether a workflow from
    item 5 already runs `eslint` (used in Step 7)
 11. **How TWD loads** — the `twd()` plugin in the Vite config, or an `initTWD(` block in the entry file behind
-   `import.meta.env.DEV` (used in Step 6)
+   `import.meta.env.DEV` (used in Steps 6 and 7)
 
 ## Step 2: Report Findings and Ask About Coverage
 
@@ -334,14 +334,18 @@ jobs:
       - name: Lint TWD tests
         run: npm run lint:twd
 
-      - name: Install mock service worker
-        run: npx twd-js init public --save
-
       # Starts the app from webServer in twd.config.json, and stops it afterwards.
       - name: Run TWD tests
         uses: BRIKEV/twd-cli/.github/actions/run@main
         env:
           NODE_ENV: production
+```
+
+There is no step for the mock service worker: the `twd()` plugin serves it. Only when TWD loads from an `initTWD(` block (Step 1 item 11) and `mock-sw.js` is not committed, add this step after `npm ci`, here and in the recording workflow, with the project's public folder:
+
+```yaml
+      - name: Install mock service worker
+        run: npx twd-js init public
 ```
 
 There is no step for the dev server: twd-cli starts `webServer.command`, waits for `url` and fails with the server's last output lines if it never answers.
@@ -392,7 +396,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      # ... checkout, setup-node, install, msw init ...
+      # ... checkout, setup-node, install ...
 
       - name: Run TWD tests
         uses: BRIKEV/twd-cli/.github/actions/run@main
@@ -423,10 +427,6 @@ Read `references/recording.md` and write its workflow template to
 `.github/workflows/twd-record.yml`. This is a new
 file in every case — never merge recording into `twd-tests.yml`, for the reason
 given in Step 2.6.
-
-**Customize:**
-- Drop the `npx twd-js init public --save` step if the project's public folder
-  differs, matching whatever the test workflow uses
 
 **Mirror the test workflow's environment exactly.** Both workflows start the app
 from the same `webServer`, so the only thing to repeat is the `env:` block of the

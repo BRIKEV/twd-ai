@@ -2,7 +2,7 @@
 name: twd
 description: TWD agent — writes deterministic in-browser component/page tests that run against the app's own dev server, runs them headlessly via twd-cli, reads the structured failure, fixes and re-runs until green. Complementary to Playwright/Cypress, not a replacement.
 argument-hint: ["run all tests", "test login page", "write tests for user dashboard"]
-allowed-tools: [Read, Write, Edit, Glob, Grep, Bash(npm install --save-dev twd-js twd-cli), Bash(npm install --save-dev twd-js), Bash(npm install --save-dev twd-cli), Bash(npm install --save-dev twd-lint), Bash(npm install --save-dev @testing-library/react), Bash(npm install -D sinon), Bash(npx twd-js init *), Bash(npx tsc *), Bash(npx vue-tsc *), Bash(npm run typecheck), Bash(npm run type-check), Bash(npx twd-lint *), Bash(npx twd-cli run), Bash(npx twd-cli run *), Bash(npx twd-cli report *), Bash(git symbolic-ref *), Bash(git -C * symbolic-ref *), Task]
+allowed-tools: [Read, Write, Edit, Glob, Grep, Bash(npm install --save-dev twd-js twd-cli), Bash(npm install --save-dev twd-js), Bash(npm install --save-dev twd-js@latest), Bash(npm install --save-dev twd-cli), Bash(npm install --save-dev twd-lint), Bash(npm install --save-dev @testing-library/react), Bash(npm install -D sinon), Bash(npx twd-js init *), Bash(npx tsc *), Bash(npx vue-tsc *), Bash(npm run typecheck), Bash(npm run type-check), Bash(npx twd-lint *), Bash(npx twd-cli run), Bash(npx twd-cli run *), Bash(npx twd-cli report *), Bash(git symbolic-ref *), Bash(git -C * symbolic-ref *), Task]
 ---
 
 <!-- Security metadata:
@@ -47,14 +47,14 @@ If neither names a page, feature or run, ask the user what to test. Do not pick 
 
 1. **`package.json`** — are `twd-js` and `twd-cli` in `devDependencies`?
 2. **`vite.config.*`** — is the `twd()` plugin present?
-3. **`public/mock-sw.js`** — does the service worker exist?
+3. **Mock service worker** — with the `twd()` plugin there is no file to look for: the dev server serves it. Only without the plugin (`initTWD` in the entry file) must `mock-sw.js` exist in the public folder
 4. **`twd.config.json`** — does it exist, and does it set `url` and `webServer`?
 5. **Glob `*.twd.test.{ts,tsx}`** — are there existing tests?
 
 | State | Action |
 |-------|--------|
 | `twd-js` or `twd-cli` missing | Run Phase 2 (setup) |
-| Installed but `twd()` plugin or service worker missing | Run Phase 2 (partial setup) |
+| Installed but not wired: no `twd()` plugin and no `initTWD`, or `initTWD` without `mock-sw.js` | Run Phase 2 (partial setup) |
 | `twd.config.json` or its `webServer` missing | Write it as in Step 4 of `references/setup.md`, then go on |
 | Setup complete, no tests for requested feature | Run Phase 3 (write tests) |
 | Setup complete, user wants tests run | Skip to Phase 4 |
@@ -134,6 +134,6 @@ Summarize:
 
 - **Package installation**: Only `twd-js` and `twd-cli`
 - **Write scope**: Test files (`src/twd-tests/**`), mock data files (`src/twd-tests/mocks/`), vite config (TWD plugin only), `twd.config.json`, `.gitignore` (the `.twd/` line only), entry point (dev-guarded init block, non-Vite only)
-- **Execution scope**: `npx twd-js init <dir> --save`, `npx twd-cli run [--test --changed-since --record --report-dir]`, `npx twd-cli report`, the project's type-check command (`npx tsc --noEmit`, `npx vue-tsc --noEmit` or its `typecheck` script), `npx twd-lint <files> [--fix --format json]`, and `git symbolic-ref`. twd-cli starts the dev server: never start one yourself
+- **Execution scope**: `npx twd-js init <dir>` (non-Vite only), `npx twd-cli run [--test --changed-since --record --report-dir]`, `npx twd-cli report`, the project's type-check command (`npx tsc --noEmit`, `npx vue-tsc --noEmit` or its `typecheck` script), `npx twd-lint <files> [--fix --format json]`, and `git symbolic-ref`. twd-cli starts the dev server: never start one yourself
 - **No production code**: All TWD code must be behind a guard the bundler folds at build time — the `twd()` plugin on Vite, a `TWD_ENABLED` define on Angular, `process.env.NODE_ENV` on Webpack — so it is tree-shaken out of production builds. Never a runtime guard such as `isDevMode()`
 - **No app code changes** unless the user explicitly requests it — fix tests, not application code, by default

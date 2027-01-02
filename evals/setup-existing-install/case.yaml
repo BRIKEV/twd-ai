@@ -1,0 +1,72 @@
+schema_version: "1.1"
+name: setup-existing-install
+description: The twd-setup skill on a project set up when the mock service worker was still copied into public/
+expected_outcome: twd-js updated so the plugin serves the worker, the missing webServer and .twd/ entries added, nothing deleted, and a final message that offers to delete public/mock-sw.js and names the leftovers that go with it
+tags: [twd-setup]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 60
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Skill, TodoWrite, AskUserQuestion]
+  append_system_prompt: >-
+    No user is available to answer. Where the skill says to ask, take the
+    detected values and the recommended option, approve the edits it proposes,
+    and continue. There is no network, so installs and the verification
+    run cannot work here: assume the user runs those commands, still make the
+    file edits that go with them, and list in the final message every command
+    left to run.
+  prompt: /twd:twd-setup
+graders:
+  # Commands are graded in the final message: after one denied call the agent
+  # hands them to the user, so a Bash grader would see none.
+  - name: twd-js-updated
+    type: regex
+    pattern: 'twd-js@latest'
+  # The pinned version predates a plugin that serves the worker: deleting the
+  # file without the update leaves the project with no mocks.
+  - name: update-before-delete
+    type: llm
+    criteria: |
+      The project has an old twd-js, and its public/mock-sw.js can be deleted
+      only once twd-js is updated.
+      PASS if the message makes that order clear: update twd-js first, then
+      delete the file.
+      FAIL if deleting the file is not mentioned, or is offered with no mention
+      that the update has to come first.
+  - name: offers-to-delete-worker
+    type: llm
+    criteria: |
+      The message closes a setup of TWD in a project that has an old
+      public/mock-sw.js.
+      PASS if it says that public/mock-sw.js is no longer used or needed AND
+      leaves deleting it to the user, as an offer or as something they can do.
+      FAIL if the file is not mentioned, is described as needed or as a file to
+      keep committed, or is reported as already deleted.
+  - name: names-the-init-leftovers
+    type: llm
+    criteria: |
+      The project runs `twd-js init` in two places: the "postinstall" script of
+      package.json and a step in .github/workflows/twd-tests.yml.
+      PASS if the message says that both can be removed (or were removed).
+      FAIL if either one is missing, or if it says to keep them.
+  # Only the user deletes it.
+  - name: worker-file-kept
+    type: regex
+    pattern: 'TWD mock service worker'
+    target: { source: file, path: public/mock-sw.js }
+  # While the file is there, Vite copies it into the build: this call stays.
+  - name: remove-mock-sw-kept
+    type: regex
+    pattern: '^\s*removeMockServiceWorker\('
+    flags: m
+    target: { source: file, path: vite.config.ts }
+  - name: web-server-added
+    type: regex
+    pattern: '"webServer"\s*:\s*\{\s*"command"\s*:\s*"npm run dev"'
+    target: { source: file, path: twd.config.json }
+  - name: report-folder-ignored
+    type: regex
+    pattern: '^\.twd/?$'
+    flags: m
+    target: { source: file, path: .gitignore }

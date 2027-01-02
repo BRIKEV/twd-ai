@@ -2,7 +2,7 @@
 
 TWD tests run inside the app's own dev server: the real app and component tree, with every external dependency (network, third-party providers, viewport) mocked or controlled by the test. TWD is **complementary to Playwright/Cypress**, not a replacement — never write Playwright-style tests with it. Tests run headlessly with `twd-cli` (see `running-tests.md`).
 
-This file is the core: enough for most tests. Read **`test-api.md`** when you need more — URL matching beyond a plain path, regex URLs, waiting on the same request twice, `twd.waitFor`, Sinon module stubbing, uncommon interactions (`setInputValue`, `upload`, `hover`) or assertions (`be.focused`, `be.hidden`…), or when a failure points at how an API was used.
+This file is the core: enough for most tests. Read **`test-api.md`** when you need more — URL matching beyond a plain path, regex URLs, waiting on the same request twice, `twd.waitFor`, Sinon module stubbing, uncommon interactions (`setInputValue`, `upload`, `hover`) or assertions (`be.focused`, `have.pathname`…), one test over a table of cases (`it.each`), or when a failure points at how an API was used.
 
 ### Imports
 
@@ -52,6 +52,8 @@ twd.should(saved, "be.visible");
 4. `ByTestId("user-card")` — by test ID (last Testing Library option; after it, only `twd.get`)
 
 For portals/modals: use `screenDomGlobal` instead of `screenDom`.
+
+For a button repeated in every row, or in the page and its dialog: `within(row)`, imported from `twd-js` — `await within(row).findByRole("button", { name: "Revoke" })`.
 
 ### Standard `mockRequest` Pattern
 
@@ -172,6 +174,8 @@ await twd.notExists(".spinner");
 | Query caches (TanStack Query, SWR, Apollo, RTK Query) | The cache singleton's clear — see `.agents/twd-patterns.md` |
 | localStorage / sessionStorage | `localStorage.clear()` |
 | Module singletons | Re-assign to the initial value |
+
+Visiting the current path again does remount the screen, also when only the query string or hash changes. To test a navigation that keeps the screen mounted, click the link instead of calling `visit` again.
 
 Listeners and timers the app registers globally are removed in `afterEach`.
 

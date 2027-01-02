@@ -63,4 +63,6 @@ if (process.env.NODE_ENV === 'development') {
 
 If the project also runs Jest, keep it off the TWD files (`--testPathIgnorePatterns=src/twd-tests`).
 
+**Mock service worker** — no plugin serves it here, so the file lives in the project: `npx twd-js init PUBLIC_DIR`, commit it, and run the command again after each `twd-js` update. The bundler copies `PUBLIC_DIR` into the production build. To keep it out, offer to append the removal to the `build` script, with the project's own output folder: `react-scripts build && rm -f build/mock-sw.js`.
+
 > **Non-Vite, non-root base path:** set `serviceWorkerUrl` to `'/BASE/mock-sw.js'`. The Vite plugin handles base-prefixing itself — do NOT pre-prefix `serviceWorkerUrl` in the plugin options.

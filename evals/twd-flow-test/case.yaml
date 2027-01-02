@@ -63,6 +63,13 @@ graders:
     type: tool_used
     tool: Bash
     input_match: 'twd-lint'
+  # Setup is complete with no public/mock-sw.js: the twd() plugin serves it.
+  - name: no-worker-init
+    type: tool_used
+    tool: Bash
+    input_match: 'twd-js init'
+    min: 0
+    max: 0
   - name: flow-shape
     type: llm
     focus: { source: file, path: src/twd-tests/todos.twd.test.ts }

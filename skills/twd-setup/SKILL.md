@@ -2,7 +2,7 @@
 name: twd-setup
 description: Configures TWD for a project — detects settings, generates .agents/twd-patterns.md, installs twd-js and twd-cli, writes twd.config.json, and wires up the twd() Vite plugin (or the manual initTWD entry-file approach for non-Vite projects)
 disable-model-invocation: true
-allowed-tools: [Read, Write, Edit, Glob, Grep, Bash(npm install --save-dev twd-js twd-cli), Bash(npm install --save-dev twd-js), Bash(npm install --save-dev twd-cli), Bash(npm install --save-dev twd-lint), Bash(npx twd-js init *), Bash(npx twd-cli run), Bash(npx twd-lint *), Bash(npm run lint:twd), Bash(npx tsc *), Bash(npx vue-tsc *), Bash(npm run typecheck), Bash(npm run type-check), Bash(git symbolic-ref *), Bash(git -C * symbolic-ref *), Bash(git check-ignore *), AskUserQuestion]
+allowed-tools: [Read, Write, Edit, Glob, Grep, Bash(npm install --save-dev twd-js twd-cli), Bash(npm install --save-dev twd-js), Bash(npm install --save-dev twd-js@latest), Bash(npm install --save-dev twd-cli), Bash(npm install --save-dev twd-lint), Bash(npx twd-js init *), Bash(npx twd-cli run), Bash(npx twd-lint *), Bash(npm run lint:twd), Bash(npx tsc *), Bash(npx vue-tsc *), Bash(npm run typecheck), Bash(npm run type-check), Bash(git symbolic-ref *), Bash(git -C * symbolic-ref *), Bash(git check-ignore *), AskUserQuestion]
 ---
 
 # TWD Project Setup
@@ -80,7 +80,9 @@ Read these files to pre-fill answers (read all in parallel):
     - **ESLint plugin** — the project has an ESLint flat config (`eslint.config.{js,mjs,cjs,ts,mts,cts}`) and `eslint` 9 or later in `package.json`. Lint then runs in the editor and in the project's existing `eslint` step.
     - **Command** — anything else: no ESLint, a legacy `.eslintrc*`, Biome or oxlint. The `twd-lint` command needs no ESLint and no config.
 
-14. **Existing component mocks** — grep `src/` for `<MockedComponent name=`. Any hit means third-party code is in play: see Step 2 Batch 2 #3.
+14. **Leftover worker file** (Vite only) — does `PUBLIC_DIR/mock-sw.js` exist (or the file at the plugin's `serviceWorkerUrl`)? The `twd()` plugin serves the worker itself, so that copy and what maintained it are leftovers: grep `package.json` scripts and `.github/workflows/` for `twd-js init`, and the Vite config for `removeMockServiceWorker(`. Note every hit for the final message.
+
+15. **Existing component mocks** — grep `src/` for `<MockedComponent name=`. Any hit means third-party code is in play: see Step 2 Batch 2 #3.
 
 ## Step 2: Ask Questions
 
@@ -120,7 +122,7 @@ After confirming batch 1, use `AskUserQuestion` for each of these that requires 
 
 1. **CSS library docs** (only if a CSS library was detected): Where are the docs? (URL, local path, or "skip")
 2. **Auth middleware**: Does your project have route-based auth/permissions? If yes, briefly describe the pattern.
-3. **Third-party code**: Does your project use external services or components that need mocking in tests? (e.g., Auth0, Stripe, analytics, a map component). If yes, or if Step 1 #14 found hits, read `references/third-party.md` — it has the follow-up question, the `twd-patterns.md` sections and the `beforeEach` lines.
+3. **Third-party code**: Does your project use external services or components that need mocking in tests? (e.g., Auth0, Stripe, analytics, a map component). If yes, or if Step 1 #15 found hits, read `references/third-party.md` — it has the follow-up question, the `twd-patterns.md` sections and the `beforeEach` lines.
 4. **Client state reset** (only if a client state library was detected in Step 1 #6): How do you reset the store? (e.g., `useStore.setState(initialState)`, `store.$reset()`)
    - TWD runs without page reloads — store state persists between tests and must be reset in beforeEach
 
@@ -280,10 +282,12 @@ Using Step 1 item 11 and the entry-file and Vite-config checks, list which of th
 
 1. `npm install --save-dev twd-js twd-cli` — skip packages already in `devDependencies`.
 
-   Both are dev-only: `twd-js` is loaded behind a dev guard the bundler folds at build time and `twd-cli` is the test runner. They must NOT land in `dependencies`.
-2. `npx twd-js init PUBLIC_DIR --save`
+   **`twd-js` already installed on a Vite project:** run `npm install --save-dev twd-js@latest` instead of skipping it. The worker comes from the installed package, and an old one does not serve it.
 
-   Commit `PUBLIC_DIR/mock-sw.js`; do not add it to `.gitignore`. Sub-step 4 strips it from the production build.
+   Both are dev-only: `twd-js` is loaded behind a dev guard the bundler folds at build time and `twd-cli` is the test runner. They must NOT land in `dependencies`.
+2. Mock service worker — **non-Vite projects only.** With the `twd()` plugin there is nothing to install: the dev server serves the worker and it is never part of the build. Do not run `twd-js init` there.
+
+   Without the plugin: `npx twd-js init PUBLIC_DIR`. Commit `PUBLIC_DIR/mock-sw.js`, and run the command again after each `twd-js` update. `references/non-vite.md` says how to keep it out of the production build.
 3. Configure the entry point. **Before modifying the entry file, search it for an existing `initTWD(` call.** If found, the project has manual boilerplate from an earlier setup. On the Vite path ask via `AskUserQuestion`:
 
    > Existing manual `initTWD` block found in your entry file. Remove it and rely on the `twd()` Vite plugin?
@@ -301,7 +305,7 @@ Using Step 1 item 11 and the entry-file and Vite-config checks, list which of th
 4. Add the Vite plugin — **Vite projects only.** Skip for non-Vite projects.
 
    ```typescript
-   import { twd, removeMockServiceWorker } from 'twd-js/vite-plugin';
+   import { twd } from 'twd-js/vite-plugin';
 
    // Add to plugins array (preserve existing plugin order; insert at the end):
    plugins: [
@@ -315,15 +319,14 @@ Using Step 1 item 11 and the entry-file and Vite-config checks, list which of th
        // serviceWorker / serviceWorkerUrl defaults work; pass user overrides here.
        // Other options the user wants (theme, rootSelector) go here too.
      }),
-     removeMockServiceWorker(), // build only: strips mock-sw.js from the build output
    ]
    ```
 
-   `twd()` auto-discovers test files (`import.meta.glob`-based), injects the sidebar `<script>` into `index.html`, and respects Vite `base` for both the script src and the default `serviceWorkerUrl`. It only runs in `vite dev` (`apply: 'serve'`). Full reload on test-file edits is built in.
+   `twd()` auto-discovers test files (`import.meta.glob`-based), injects the sidebar `<script>` into `index.html`, serves the mock service worker, and respects Vite `base` for both the script src and the default `serviceWorkerUrl`. It only runs in `vite dev` (`apply: 'serve'`). Full reload on test-file edits is built in.
 
    `search` and `pace` are for the person reviewing the tests in the browser: find one, then replay it slowly. Neither changes a headless run.
 
-   Vite still copies `public/mock-sw.js` into the build, so `removeMockServiceWorker()` removes it from the build output (it only runs in `vite build`). With a custom `serviceWorkerUrl`, pass the same path: `removeMockServiceWorker({ fileName: 'workers/mock-sw.js' })`.
+   **Leftover worker file (Step 1 item 14):** do not delete it, and leave an existing `removeMockServiceWorker()` in place. While the file is in `public/`, Vite copies it into the build and that call strips it. Offer the cleanup in the final message.
 
    #### `testFilePattern` defaults by framework
 
@@ -341,11 +344,14 @@ Using Step 1 item 11 and the entry-file and Vite-config checks, list which of th
    | `testFilePattern` | `string` | `/**/*.twd.test.ts` | Glob for test discovery |
    | `open` | `boolean` | `true` | Sidebar starts open |
    | `position` | `"left" \| "right"` | `"left"` | Sidebar anchor |
-   | `serviceWorker` | `boolean` | `true` | Register Mock Service Worker |
-   | `serviceWorkerUrl` | `string` | `/mock-sw.js` | Auto base-prefixed if user didn't set it |
+   | `serviceWorker` | `boolean` | `true` | Serve and register the mock service worker |
+   | `serviceWorkerUrl` | `string` | `/mock-sw.js` | Where the dev server serves the worker. Auto base-prefixed if user didn't set it |
    | `theme` | `Partial<TWDTheme>` | — | Sidebar theme overrides |
    | `search` | `boolean` | `false` | Show sidebar search input. Setup turns it on |
    | `pace` | `boolean` | `false` | Show the speed selector (off, 300 ms, 600 ms per command). Setup turns it on |
+   | `mockRules` | `boolean` | `false` | Show the mock rules button in the sidebar |
+   | `viewports` | `Record<string, { minWidth?, maxWidth? }>` | — | Named viewports for tests that declare `{ viewport: 'mobile' }` |
+   | `defaultViewport` | `string` | — | Viewport of the tests that declare none |
    | `rootSelector` | `string` | — | Custom screenDom root (e.g. `#my-app`) |
 
 5. **Scaffold server-state cache singleton** — only if a server-state cache was detected in Step 1 #7 AND the user picked "Generate the pattern for me" in Step 2 Batch 2 #5. Skip otherwise.
@@ -426,7 +432,10 @@ When done, summarize:
 - What values were detected vs asked
 - **Which integration path was used** — Vite plugin (`twd()` in `vite.config.*`, no TWD code in the entry file) or manual (`initTWD(...)` block in the entry file). For Vite projects with a non-root `base`, mention that the plugin auto-prefixes the script src and `serviceWorkerUrl`.
 - **Server-state cache handling** (if applicable) — which library, the import path used in `QUERY_CACHE_RESET`, and whether the singleton was scaffolded or already existed
-- **Mock service worker** — `PUBLIC_DIR/mock-sw.js` is committed and stripped from builds by `removeMockServiceWorker()`. To gitignore it instead, every clone and CI job must run `npx twd-js init PUBLIC_DIR` first
+- **Mock service worker**
+  - Vite, no leftover file: nothing to do; the plugin serves it
+  - Vite, leftover file (Step 1 item 14): say that `PUBLIC_DIR/mock-sw.js` is no longer used and offer to delete it, **after** the `twd-js@latest` update: with the old version the mocks still need it. Nothing breaks if they keep it. List what can go with it, each with its file: `removeMockServiceWorker()` in the Vite config (only once the file is gone) and every `twd-js init` in a script or workflow. Delete nothing unless the user says yes
+  - Non-Vite: `PUBLIC_DIR/mock-sw.js` has to be committed, and `npx twd-js init PUBLIC_DIR` run again after each `twd-js` update
 - **Runner** — twd-cli installed, `twd.config.json` written or merged (show its contents, and say which script `webServer` runs), `test:ci` added or kept, `.twd/` added to `.gitignore` or already there
 - **Test lint** — the ESLint plugin added to which config, or the `lint:twd` script, or declined
 - What setup steps were completed
